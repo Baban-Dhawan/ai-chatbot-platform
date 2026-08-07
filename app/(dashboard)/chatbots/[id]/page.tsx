@@ -1,52 +1,72 @@
-import ChatbotForm from '@/components/chatbot/ChatbotForm'
-import { createClient } from '@/lib/supabase/server'
-import { notFound } from 'next/navigation'
+import ChatbotForm from "@/components/chatbot/ChatbotForm";
+import { createClient } from "@/lib/supabase/server";
+import { notFound } from "next/navigation";
+
+
+interface PageProps {
+  params: Promise<{
+    id: string;
+  }>;
+}
 
 
 export default async function ChatbotDetailPage({
- params
-}:{
- params:{
-  id:string
- }
-}){
+  params,
+}: PageProps) {
 
 
- const supabase = await createClient()
+  const { id } = await params;
 
 
- const {
-  data:chatbot
- } = await supabase
- .from('chatbots')
- .select('*')
- .eq('id',params.id)
- .single()
+  const supabase = await createClient();
 
 
-
- if(!chatbot){
-  notFound()
- }
+  const {
+    data: chatbot,
+    error
+  } = await supabase
+    .from("chatbots")
+    .select("*")
+    .eq("id", id)
+    .single();
 
 
 
- return (
+  if(error || !chatbot){
 
-  <div className="p-8">
+    console.log("CHATBOT ERROR:", error);
 
-    <h1 className="text-3xl font-bold mb-8">
-      Edit Chatbot
-    </h1>
+    notFound();
 
-
-    <ChatbotForm
-      chatbot={chatbot}
-    />
+  }
 
 
-  </div>
 
- )
+  return (
 
+    <div className="p-8">
+
+
+      <div className="mb-8">
+
+        <h1 className="text-3xl font-bold">
+          Edit Chatbot
+        </h1>
+
+        <p className="text-gray-500 mt-2">
+          Update your AI assistant configuration
+        </p>
+
+      </div>
+
+
+
+      <ChatbotForm
+        chatbot={chatbot}
+      />
+
+
+    </div>
+
+  );
 }
