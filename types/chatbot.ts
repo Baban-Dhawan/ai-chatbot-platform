@@ -1,6 +1,7 @@
 export interface Chatbot {
   id: string;
   user_id: string;
+  widget_key: string;
 
   name: string;
   company_name: string;
@@ -10,7 +11,7 @@ export interface Chatbot {
 
   primary_color: string;
 
-  avatar_url?: string;
+  avatar_url: string | null;
 
   created_at: string;
 }
