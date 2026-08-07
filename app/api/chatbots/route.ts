@@ -2,43 +2,6 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
 
-// GET all chatbots
-export async function GET() {
-
-  const supabase = await createClient();
-
-  const {
-    data,
-    error
-  } = await supabase
-    .from("chatbots")
-    .select("*")
-    .order("created_at", {
-      ascending:false
-    });
-
-
-  if(error){
-
-    return NextResponse.json(
-      {
-        error:error.message
-      },
-      {
-        status:500
-      }
-    );
-
-  }
-
-
-  return NextResponse.json(data);
-
-}
-
-
-
-// CREATE chatbot
 export async function POST(
   request: Request
 ) {
@@ -47,38 +10,33 @@ export async function POST(
 
     const body = await request.json();
 
+    console.log("REQUEST BODY:", body);
+
+
     const supabase = await createClient();
 
 
-    const {
-      data,
-      error
-    } = await supabase
+    const result = await supabase
       .from("chatbots")
-      .insert([
-        {
-          name: body.name,
-          description: body.description,
-          model: body.model,
-          system_prompt: body.system_prompt
-        }
-      ])
-      .select()
-      .single();
+      .insert({
+        name: body.name,
+        description: body.description,
+        model: body.model,
+        system_prompt: body.system_prompt
+      })
+      .select();
+
+
+    console.log("SUPABASE RESULT:", result);
 
 
 
-    if(error){
-
-      console.error(
-        "SUPABASE INSERT ERROR:",
-        error
-      );
-
+    if(result.error){
 
       return NextResponse.json(
         {
-          error:error.message
+          error: result.error.message,
+          details: result.error
         },
         {
           status:500
@@ -88,16 +46,18 @@ export async function POST(
     }
 
 
-    return NextResponse.json(data);
+    return NextResponse.json(
+      result.data,
+      {
+        status:200
+      }
+    );
 
 
   } catch(error:any){
 
 
-    console.error(
-      "API ERROR:",
-      error
-    );
+    console.log("SERVER ERROR:", error);
 
 
     return NextResponse.json(
