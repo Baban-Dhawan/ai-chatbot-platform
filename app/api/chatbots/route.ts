@@ -2,21 +2,23 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
 
-export async function POST(
-  request: Request
-) {
+export async function POST(request: Request) {
 
   try {
 
     const body = await request.json();
 
-    console.log("REQUEST BODY:", body);
+
+    console.log("BODY:", body);
 
 
     const supabase = await createClient();
 
 
-    const result = await supabase
+    const {
+      data,
+      error
+    } = await supabase
       .from("chatbots")
       .insert({
         name: body.name,
@@ -24,19 +26,20 @@ export async function POST(
         model: body.model,
         system_prompt: body.system_prompt
       })
-      .select();
-
-
-    console.log("SUPABASE RESULT:", result);
+      .select()
+      .single();
 
 
 
-    if(result.error){
+    if(error){
+
+      console.log("SUPABASE ERROR:", error);
+
 
       return NextResponse.json(
         {
-          error: result.error.message,
-          details: result.error
+          message:"Database Error",
+          error:error.message
         },
         {
           status:500
@@ -46,10 +49,11 @@ export async function POST(
     }
 
 
+
     return NextResponse.json(
-      result.data,
+      data,
       {
-        status:200
+        status:201
       }
     );
 
@@ -57,11 +61,12 @@ export async function POST(
   } catch(error:any){
 
 
-    console.log("SERVER ERROR:", error);
+    console.log("SERVER ERROR:",error);
 
 
     return NextResponse.json(
       {
+        message:"Server Error",
         error:error.message
       },
       {
