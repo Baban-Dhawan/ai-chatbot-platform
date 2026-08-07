@@ -14,11 +14,12 @@ export async function GET() {
     .from("chatbots")
     .select("*")
     .order("created_at", {
-      ascending: false
+      ascending:false
     });
 
 
   if(error){
+
     return NextResponse.json(
       {
         error:error.message
@@ -27,6 +28,7 @@ export async function GET() {
         status:500
       }
     );
+
   }
 
 
@@ -39,33 +41,64 @@ export async function GET() {
 // CREATE chatbot
 export async function POST(
   request: Request
-){
+) {
 
-  const body = await request.json();
+  try {
 
+    const body = await request.json();
 
-  const supabase = await createClient();
-
-
-  const {
-    data,
-    error
-  } = await supabase
-    .from("chatbots")
-    .insert([
-      {
-        name: body.name,
-        description: body.description,
-        model: body.model,
-        system_prompt: body.system_prompt
-      }
-    ])
-    .select()
-    .single();
+    const supabase = await createClient();
 
 
+    const {
+      data,
+      error
+    } = await supabase
+      .from("chatbots")
+      .insert([
+        {
+          name: body.name,
+          description: body.description,
+          model: body.model,
+          system_prompt: body.system_prompt
+        }
+      ])
+      .select()
+      .single();
 
-  if(error){
+
+
+    if(error){
+
+      console.error(
+        "SUPABASE INSERT ERROR:",
+        error
+      );
+
+
+      return NextResponse.json(
+        {
+          error:error.message
+        },
+        {
+          status:500
+        }
+      );
+
+    }
+
+
+    return NextResponse.json(data);
+
+
+  } catch(error:any){
+
+
+    console.error(
+      "API ERROR:",
+      error
+    );
+
 
     return NextResponse.json(
       {
@@ -77,9 +110,5 @@ export async function POST(
     );
 
   }
-
-
-
-  return NextResponse.json(data);
 
 }
