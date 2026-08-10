@@ -1,13 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-// Temporary in-memory store for bot config
 let botDatabase: Record<string, any> = {
   'bot_ilfornino_123': {
     botId: 'bot_ilfornino_123',
     botName: 'ilFornino Assistant',
-    primaryColor: '#D32F2F',
     welcomeMessage: 'Hello! Welcome to ilFornino Wood Fired Ovens. How can I help you today?',
     systemPrompt: 'You are a helpful sales assistant for ilFornino pizza ovens.',
+    customCss: `/* Custom Chatbot Widget CSS */
+#ilf-chat-trigger {
+  background-color: #D32F2F !important;
+}
+.ilf-chat-header {
+  background-color: #D32F2F !important;
+}
+.ilf-message.user {
+  background-color: #D32F2F !important;
+}`,
   },
 };
 

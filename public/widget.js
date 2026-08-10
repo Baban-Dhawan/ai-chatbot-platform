@@ -1,5 +1,4 @@
 (function () {
-  // Find current script tag to extract bot ID and origin URL
   const currentScript = document.currentScript || (function () {
     const scripts = document.getElementsByTagName('script');
     return scripts[scripts.length - 1];
@@ -12,15 +11,13 @@
   if (window.__ilForninoChatLoaded) return;
   window.__ilForninoChatLoaded = true;
 
-  // Initialize Chat Bot
   async function initChatbot() {
     let config = {
       botName: 'ilFornino Assistant',
-      primaryColor: '#D32F2F',
       welcomeMessage: 'Hello! How can I help you today?',
+      customCss: '',
     };
 
-    // Fetch dynamic configuration
     try {
       const res = await fetch(`${apiBaseUrl}/api/bot?botId=${botId}`);
       if (res.ok) {
@@ -28,15 +25,15 @@
         config = { ...config, ...data };
       }
     } catch (e) {
-      console.warn('Could not load remote bot config, using default.');
+      console.warn('Could not load remote bot config, using defaults.');
     }
 
-    // Inject Styles
-    const styles = `
+    // Default base styles
+    const baseStyles = `
       #ilf-chat-widget * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
       #ilf-chat-trigger {
         position: fixed; bottom: 20px; right: 20px; width: 60px; height: 60px;
-        border-radius: 50%; background-color: ${config.primaryColor}; color: #fff;
+        border-radius: 50%; background-color: #D32F2F; color: #fff;
         border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.25); cursor: pointer; z-index: 999999;
         display: flex; align-items: center; justify-content: center; transition: transform 0.2s;
       }
@@ -48,19 +45,20 @@
         flex-direction: column; overflow: hidden; border: 1px solid #e0e0e0;
       }
       #ilf-chat-box.open { display: flex; }
-      .ilf-chat-header { background-color: ${config.primaryColor}; color: #fff; padding: 16px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+      .ilf-chat-header { background-color: #D32F2F; color: #fff; padding: 16px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
       .ilf-chat-header-close { background: transparent; border: none; color: #fff; font-size: 20px; cursor: pointer; }
       .ilf-chat-messages { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; background-color: #f9f9f9; }
       .ilf-message { max-width: 80%; padding: 10px 14px; border-radius: 12px; font-size: 14px; line-height: 1.4; word-wrap: break-word; }
       .ilf-message.bot { background: #ffffff; color: #333; align-self: flex-start; border: 1px solid #e2e2e2; border-bottom-left-radius: 2px; }
-      .ilf-message.user { background: ${config.primaryColor}; color: #ffffff; align-self: flex-end; border-bottom-right-radius: 2px; }
+      .ilf-message.user { background: #D32F2F; color: #ffffff; align-self: flex-end; border-bottom-right-radius: 2px; }
       .ilf-chat-input-area { display: flex; padding: 12px; background: #ffffff; border-top: 1px solid #eeeeee; }
       .ilf-chat-input-area input { flex: 1; border: 1px solid #cccccc; border-radius: 20px; padding: 10px 14px; font-size: 14px; outline: none; }
-      .ilf-chat-input-area button { background: ${config.primaryColor}; color: white; border: none; border-radius: 50%; width: 38px; height: 38px; margin-left: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+      .ilf-chat-input-area button { background: #D32F2F; color: white; border: none; border-radius: 50%; width: 38px; height: 38px; margin-left: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
     `;
 
+    // Inject Base Styles + Custom CSS overrides
     const styleTag = document.createElement('style');
-    styleTag.textContent = styles;
+    styleTag.textContent = baseStyles + '\n' + (config.customCss || '');
     document.head.appendChild(styleTag);
 
     // Inject DOM
