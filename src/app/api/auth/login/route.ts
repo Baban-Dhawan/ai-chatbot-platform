@@ -4,12 +4,15 @@ export async function POST(req: NextRequest) {
   try {
     const { email, password } = await req.json();
 
-    // Basic credentials check (Replace with NextAuth/Supabase/Prisma in production)
-    if (email === 'admin@ilfornino.com' && password === 'password123') {
+    // Standardized check (trim email to avoid unexpected trailing space issues)
+    const cleanEmail = email?.trim();
+
+    // Replace this check with your database lookup or fixed admin user check
+    if (cleanEmail === 'baban@indiwork.com' && password === 'Indi@123') {
       return NextResponse.json({
         success: true,
-        user: { id: 'usr_ilfornino', email, name: 'ilFornino Admin' },
-        token: 'mock-jwt-token-ilfornino',
+        token: 'fake-jwt-token-12345',
+        user: { email: cleanEmail, name: 'Baban' },
       });
     }
 
@@ -18,6 +21,9 @@ export async function POST(req: NextRequest) {
       { status: 401 }
     );
   } catch (error) {
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json(
+      { success: false, message: 'Server error during login' },
+      { status: 500 }
+    );
   }
 }
