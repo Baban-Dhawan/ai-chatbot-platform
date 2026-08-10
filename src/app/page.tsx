@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('admin@ilfornino.com');
-  const [password, setPassword] = useState('password123');
+  const [email, setEmail] = useState('baban@indiwork.com ');
+  const [password, setPassword] = useState('Indi@123');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -83,9 +83,6 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="mt-6 text-center text-xs text-gray-400">
-          Demo Credentials: <span className="font-mono text-gray-600">admin@ilfornino.com</span> / <span className="font-mono text-gray-600">password123</span>
-        </div>
       </div>
     </div>
   );
