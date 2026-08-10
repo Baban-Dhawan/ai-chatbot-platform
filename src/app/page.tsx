@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('baban@indiwork.com ');
-  const [password, setPassword] = useState('Indi@123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const router = useRouter();
@@ -19,7 +19,7 @@ export default function LoginPage() {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: email.trim(), password }),
       });
 
       const data = await res.json();
@@ -28,7 +28,7 @@ export default function LoginPage() {
         localStorage.setItem('user_token', data.token);
         router.push('/dashboard');
       } else {
-        setError(data.message || 'Login failed');
+        setError(data.message || 'Invalid login details');
       }
     } catch (err) {
       setError('An error occurred during login');
@@ -41,8 +41,8 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
       <div className="max-w-md w-full bg-white rounded-xl shadow-lg p-8 border border-gray-200">
         <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-gray-900">ilFornino Chatbot Builder</h1>
-          <p className="text-sm text-gray-500 mt-1">Sign in to manage your website chatbot</p>
+          <h1 className="text-2xl font-bold text-gray-900">Chatbot Builder</h1>
+          <p className="text-sm text-gray-500 mt-1">Sign in to manage your website chatbots</p>
         </div>
 
         {error && (
@@ -51,13 +51,15 @@ export default function LoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleLogin} className="space-y-5">
+        <form onSubmit={handleLogin} className="space-y-5" autoComplete="off">
           <div>
             <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">Email</label>
             <input
               type="email"
-              value=""
+              value={email}
               onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@company.com"
+              autoComplete="off"
               className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none text-sm text-black"
               required
             />
@@ -67,8 +69,10 @@ export default function LoginPage() {
             <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">Password</label>
             <input
               type="password"
-              value=""
+              value={password}
               onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              autoComplete="new-password"
               className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none text-sm text-black"
               required
             />
@@ -82,7 +86,6 @@ export default function LoginPage() {
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
-
       </div>
     </div>
   );
