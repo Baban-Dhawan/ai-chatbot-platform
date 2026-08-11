@@ -40,11 +40,19 @@ export async function POST(req: Request) {
 
     const apiKey = bot.api_key;
     const provider = bot.ai_provider || 'gemini';
-    const systemPrompt = bot.system_prompt || 'You are a helpful assistant.';
+    
+    // Default system prompt tailored specifically for ilFornino if none is set in dashboard
+    const defaultPrompt = `You are the official AI Customer Support Assistant for ilFornino (https://www.ilfornino.com/).
+STRICT GUARDRAILS:
+1. ONLY answer questions related to ilFornino products, wood-fired pizza ovens, pizza accessories, outdoor kitchens, shipping, and recipes.
+2. IF asked about unrelated topics or other websites/brands, politely state: "I am the ilFornino support assistant and can only help with ilFornino products and services."
+3. Do not recommend competitors or discuss unrelated general topics.`;
+
+    const systemPrompt = bot.system_prompt || defaultPrompt;
 
     let aiReply = '';
 
-    // 2. GOOGLE GEMINI AI
+    // 2. GOOGLE GEMINI AI (Using Native systemInstruction)
     if (provider === 'gemini') {
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
@@ -52,12 +60,13 @@ export async function POST(req: Request) {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: systemPrompt }]
+            },
             contents: [
               {
                 role: 'user',
-                parts: [
-                  { text: `System Instruction/Knowledge Base:\n${systemPrompt}\n\nUser Question: ${message}` }
-                ]
+                parts: [{ text: message }]
               }
             ],
           }),
