@@ -2,7 +2,7 @@
   function initWidget() {
     // 1. Locate script tag and pull bot ID
     const scripts = document.querySelectorAll('script[data-bot-id]');
-    const scriptTag = scripts[scripts.length - 1]; // Select current active script instance
+    const scriptTag = scripts[scripts.length - 1];
 
     if (!scriptTag) return;
     const botId = scriptTag.getAttribute('data-bot-id');
@@ -32,11 +32,11 @@
         const customCss = config.customCss || '';
         const welcomeMessage = config.welcomeMessage || 'Hello! How can I help you?';
 
-        // Position coordinates
-        let posStyles = 'bottom: 24px; right: 24px;';
-        if (position === 'bottom-left') posStyles = 'bottom: 24px; left: 24px;';
-        if (position === 'top-right') posStyles = 'top: 24px; right: 24px;';
-        if (position === 'top-left') posStyles = 'top: 24px; left: 24px;';
+        // Position coordinates for fixed corner positioning
+        let posStyles = 'bottom: 24px; right: 24px; flex-direction: column; align-items: flex-end;';
+        if (position === 'bottom-left') posStyles = 'bottom: 24px; left: 24px; flex-direction: column; align-items: flex-start;';
+        if (position === 'top-right') posStyles = 'top: 24px; right: 24px; flex-direction: column-reverse; align-items: flex-end;';
+        if (position === 'top-left') posStyles = 'top: 24px; left: 24px; flex-direction: column-reverse; align-items: flex-start;';
 
         // 4. Inject Dynamic Styling
         const styleElement = document.createElement('style');
@@ -45,6 +45,8 @@
           .ilf-widget-wrapper {
             position: fixed !important;
             z-index: 999999 !important;
+            display: flex !important;
+            gap: 12px;
             ${posStyles}
             font-family: system-ui, -apple-system, sans-serif;
           }
@@ -61,6 +63,9 @@
             align-items: center !important;
             justify-content: center !important;
             transition: transform 0.2s ease-in-out !important;
+            width: 48px;
+            height: 48px;
+            flex-shrink: 0;
           }
 
           .ilf-trigger-btn:hover {
@@ -78,8 +83,8 @@
             border-radius: 16px !important;
             box-shadow: 0 10px 25px rgba(0,0,0,0.18) !important;
             border: 1px solid rgba(0,0,0,0.08) !important;
-            margin-bottom: 12px;
             overflow: hidden;
+            box-sizing: border-box;
           }
 
           .ilf-chat-window.open {
@@ -98,11 +103,34 @@
             align-items: center;
           }
 
+          .ilf-msg-user {
+            background: ${themeColor};
+            color: #ffffff;
+            padding: 8px 12px;
+            border-radius: 12px 12px 0px 12px;
+            margin-bottom: 8px;
+            max-width: 80%;
+            margin-left: auto;
+            word-break: break-word;
+            font-size: 13px;
+          }
+
+          .ilf-msg-bot {
+            background: rgba(0,0,0,0.05);
+            color: ${textColor};
+            padding: 8px 12px;
+            border-radius: 12px 12px 12px 0px;
+            margin-bottom: 8px;
+            max-width: 80%;
+            word-break: break-word;
+            font-size: 13px;
+          }
+
           ${customCss}
         `;
         document.head.appendChild(styleElement);
 
-        // 5. Inject Widget Element
+        // 5. Inject Widget Container
         const container = document.createElement('div');
         container.id = `ilf-widget-container-${botId}`;
         container.className = 'ilf-widget-wrapper';
@@ -113,33 +141,78 @@
               <span>${config.botName || 'Chat Assistant'}</span>
               <button id="ilf-close-${botId}" style="background:none;border:none;color:#fff;cursor:pointer;font-size:16px;">✕</button>
             </div>
-            <div style="flex: 1; padding: 12px; overflow-y: auto; font-size: 13px;" id="ilf-messages-${botId}">
-              <div style="background: rgba(0,0,0,0.05); padding: 10px 12px; border-radius: 8px; margin-bottom: 8px; max-width: 85%; line-height: 1.4;">
+            <div style="flex: 1; padding: 12px; overflow-y: auto;" id="ilf-messages-${botId}">
+              <div class="ilf-msg-bot">
                 ${welcomeMessage}
               </div>
             </div>
             <div style="padding: 10px; border-top: 1px solid rgba(0,0,0,0.08); display: flex; gap: 6px; background: #fff;">
-              <input type="text" placeholder="Type a message..." style="flex:1; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; outline: none; font-size: 13px; color: #333;" />
-              <button style="background: ${themeColor}; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;">Send</button>
+              <input type="text" id="ilf-input-${botId}" placeholder="Type a message..." style="flex:1; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; outline: none; font-size: 13px; color: #333;" />
+              <button id="ilf-send-${botId}" style="background: ${themeColor}; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;">Send</button>
             </div>
           </div>
 
           <button id="ilf-trigger-${botId}" class="ilf-trigger-btn" title="Open Chat">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg id="ilf-icon-chat-${botId}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
             </svg>
+            <span id="ilf-icon-close-${botId}" style="display:none; color:#ffffff; font-size:20px; font-weight:bold;">✕</span>
           </button>
         `;
 
         document.body.appendChild(container);
 
-        // 6. Interactive Events
+        // 6. Interactive Event Handlers
         const chatBox = document.getElementById(`ilf-chat-box-${botId}`);
         const triggerBtn = document.getElementById(`ilf-trigger-${botId}`);
         const closeBtn = document.getElementById(`ilf-close-${botId}`);
+        const sendBtn = document.getElementById(`ilf-send-${botId}`);
+        const inputField = document.getElementById(`ilf-input-${botId}`);
+        const messagesContainer = document.getElementById(`ilf-messages-${botId}`);
+        const chatIcon = document.getElementById(`ilf-icon-chat-${botId}`);
+        const closeIcon = document.getElementById(`ilf-icon-close-${botId}`);
 
-        triggerBtn.addEventListener('click', () => chatBox.classList.toggle('open'));
-        closeBtn.addEventListener('click', () => chatBox.classList.remove('open'));
+        function toggleChat() {
+          const isOpen = chatBox.classList.toggle('open');
+          chatIcon.style.display = isOpen ? 'none' : 'block';
+          closeIcon.style.display = isOpen ? 'block' : 'none';
+        }
+
+        triggerBtn.addEventListener('click', toggleChat);
+        closeBtn.addEventListener('click', toggleChat);
+
+        // Send Message Functionality
+        function sendMessage() {
+          const text = inputField.value.trim();
+          if (!text) return;
+
+          // 1. Append User Message
+          const userMsg = document.createElement('div');
+          userMsg.className = 'ilf-msg-user';
+          userMsg.textContent = text;
+          messagesContainer.appendChild(userMsg);
+
+          inputField.value = '';
+          messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+          // 2. Simulate Bot Echo Response
+          setTimeout(() => {
+            const botMsg = document.createElement('div');
+            botMsg.className = 'ilf-msg-bot';
+            botMsg.textContent = `Thanks for reaching out! You said: "${text}"`;
+            messagesContainer.appendChild(botMsg);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+          }, 600);
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+
+        inputField.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            sendMessage();
+          }
+        });
       })
       .catch((err) => console.error('Error fetching chatbot configuration:', err));
   }
