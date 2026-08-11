@@ -20,7 +20,7 @@ export default function BotConfigPage() {
   // General Tab
   const [botName, setBotName] = useState('');
   const [welcomeMessage, setWelcomeMessage] = useState('');
-  const [systemPrompt, setSystemPrompt] = useState('');
+  const [quickOptions, setQuickOptions] = useState<QuickOption[]>([]);
 
   // Styling Tab
   const [themeColor, setThemeColor] = useState('#4F46E5');
@@ -31,16 +31,13 @@ export default function BotConfigPage() {
   const [iconPadding, setIconPadding] = useState('12');
   const [customCss, setCustomCss] = useState('');
 
-  // Advanced Tab (AI + Quick Options / FAQs)
+  // Advanced Tab
   const [apiKey, setApiKey] = useState('');
   const [rateLimit, setRateLimit] = useState('20');
   const [sessionTimeout, setSessionTimeout] = useState('30');
   const [botActive, setBotActive] = useState(true);
-  
-  // NEW: AI & Quick Options State
   const [aiEnabled, setAiEnabled] = useState(true);
   const [aiProvider, setAiProvider] = useState<'gemini' | 'claude' | 'openai'>('gemini');
-  const [quickOptions, setQuickOptions] = useState<QuickOption[]>([]);
 
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000';
 
@@ -75,7 +72,7 @@ export default function BotConfigPage() {
         const data = await res.json();
         setBotName(data.botName || '');
         setWelcomeMessage(data.welcomeMessage || '');
-        setSystemPrompt(data.systemPrompt || '');
+        setQuickOptions(data.quickOptions || []);
         setThemeColor(data.themeColor || '#4F46E5');
         setTextColor(data.textColor || '#1E293B');
         setBgColor(data.bgColor || '#FFFFFF');
@@ -87,11 +84,8 @@ export default function BotConfigPage() {
         setRateLimit(data.rateLimit || '20');
         setSessionTimeout(data.sessionTimeout || '30');
         setBotActive(data.botActive ?? true);
-
-        // Populate AI & Quick Options
         setAiEnabled(data.aiEnabled ?? true);
         setAiProvider(data.aiProvider || 'gemini');
-        setQuickOptions(data.quickOptions || []);
       }
     } catch (error) {
       console.error('Failed to fetch bot details:', error);
@@ -111,19 +105,17 @@ export default function BotConfigPage() {
     };
   }, [botId, fetchBotDetails, reloadLiveWidget]);
 
-  // Add a new FAQ Quick Option
+  // Quick Option Handlers
   const handleAddQuickOption = () => {
     setQuickOptions([...quickOptions, { label: '', answer: '' }]);
   };
 
-  // Update specific Option
   const handleQuickOptionChange = (index: number, field: 'label' | 'answer', value: string) => {
     const updated = [...quickOptions];
     updated[index][field] = value;
     setQuickOptions(updated);
   };
 
-  // Remove Option
   const handleRemoveQuickOption = (index: number) => {
     setQuickOptions(quickOptions.filter((_, i) => i !== index));
   };
@@ -143,7 +135,7 @@ export default function BotConfigPage() {
         botId,
         botName,
         welcomeMessage,
-        systemPrompt,
+        quickOptions,
         themeColor,
         textColor,
         bgColor,
@@ -157,7 +149,6 @@ export default function BotConfigPage() {
         botActive,
         aiEnabled,
         aiProvider,
-        quickOptions,
       }),
     });
 
@@ -189,7 +180,7 @@ export default function BotConfigPage() {
       <div className="max-w-6xl w-full mx-auto p-8 grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
         <div className="md:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
           
-          {/* Tabs */}
+          {/* Navigation Tabs */}
           <div className="flex border-b border-slate-200 bg-slate-50/50">
             {(['general', 'styling', 'advanced'] as const).map((tab) => (
               <button
@@ -208,8 +199,9 @@ export default function BotConfigPage() {
           </div>
 
           <form onSubmit={handleSave} className="p-6 space-y-5">
+            {/* GENERAL TAB */}
             {activeTab === 'general' && (
-              <div className="space-y-4">
+              <div className="space-y-5">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Project Name</label>
                   <input
@@ -229,122 +221,8 @@ export default function BotConfigPage() {
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm outline-none focus:border-indigo-500"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">System Prompt</label>
-                  <textarea
-                    value={systemPrompt}
-                    onChange={(e) => setSystemPrompt(e.target.value)}
-                    rows={4}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm outline-none focus:border-indigo-500"
-                  />
-                </div>
-              </div>
-            )}
 
-            {activeTab === 'styling' && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Primary Color</label>
-                    <input
-                      type="color"
-                      value={themeColor}
-                      onChange={(e) => setThemeColor(e.target.value)}
-                      className="w-full h-10 p-1 border rounded-lg cursor-pointer"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Text Color</label>
-                    <input
-                      type="color"
-                      value={textColor}
-                      onChange={(e) => setTextColor(e.target.value)}
-                      className="w-full h-10 p-1 border rounded-lg cursor-pointer"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">BG Color</label>
-                    <input
-                      type="color"
-                      value={bgColor}
-                      onChange={(e) => setBgColor(e.target.value)}
-                      className="w-full h-10 p-1 border rounded-lg cursor-pointer"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Widget Position</label>
-                  <select
-                    value={position}
-                    onChange={(e) => setPosition(e.target.value as any)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm outline-none"
-                  >
-                    <option value="bottom-right">Bottom Right</option>
-                    <option value="bottom-left">Bottom Left</option>
-                    <option value="top-right">Top Right</option>
-                    <option value="top-left">Top Left</option>
-                  </select>
-                </div>
-              </div>
-            )}
-
-            {/* ADVANCED SETTINGS TAB */}
-            {activeTab === 'advanced' && (
-              <div className="space-y-6">
-                {/* 1. Enable Chatbot */}
-                <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-200">
-                  <span className="text-xs font-semibold text-slate-700 uppercase">Enable Chatbot</span>
-                  <input
-                    type="checkbox"
-                    checked={botActive}
-                    onChange={(e) => setBotActive(e.target.checked)}
-                    className="w-4 h-4 text-indigo-600 rounded"
-                  />
-                </div>
-
-                {/* 2. AI Integration Controls */}
-                <div className="p-4 border border-slate-200 rounded-xl space-y-4 bg-slate-50/50">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-800 uppercase">AI Responses</span>
-                    <input
-                      type="checkbox"
-                      checked={aiEnabled}
-                      onChange={(e) => setAiEnabled(e.target.checked)}
-                      className="w-4 h-4 text-indigo-600 rounded"
-                    />
-                  </div>
-
-                  {aiEnabled && (
-                    <div className="space-y-3 pt-2">
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">AI Provider</label>
-                        <select
-                          value={aiProvider}
-                          onChange={(e) => setAiProvider(e.target.value as any)}
-                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm outline-none bg-white"
-                        >
-                          <option value="gemini">Google Gemini AI</option>
-                          <option value="claude">Anthropic Claude AI</option>
-                          <option value="openai">OpenAI (GPT-4o)</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">API Key</label>
-                        <input
-                          type="password"
-                          value={apiKey}
-                          onChange={(e) => setApiKey(e.target.value)}
-                          placeholder="Paste API Key here..."
-                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm outline-none bg-white"
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* 3. Quick Option Sets / FAQs */}
+                {/* Option Sets / Quick FAQs */}
                 <div className="p-4 border border-slate-200 rounded-xl space-y-4 bg-slate-50/50">
                   <div className="flex justify-between items-center">
                     <label className="text-xs font-bold text-slate-800 uppercase">Option Sets / Quick FAQs</label>
@@ -390,6 +268,152 @@ export default function BotConfigPage() {
                           </div>
                         </div>
                       ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* STYLING TAB */}
+            {activeTab === 'styling' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Primary Color</label>
+                    <input
+                      type="color"
+                      value={themeColor}
+                      onChange={(e) => setThemeColor(e.target.value)}
+                      className="w-full h-10 p-1 border rounded-lg cursor-pointer"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Text Color</label>
+                    <input
+                      type="color"
+                      value={textColor}
+                      onChange={(e) => setTextColor(e.target.value)}
+                      className="w-full h-10 p-1 border rounded-lg cursor-pointer"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">BG Color</label>
+                    <input
+                      type="color"
+                      value={bgColor}
+                      onChange={(e) => setBgColor(e.target.value)}
+                      className="w-full h-10 p-1 border rounded-lg cursor-pointer"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Widget Position</label>
+                  <select
+                    value={position}
+                    onChange={(e) => setPosition(e.target.value as any)}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm outline-none bg-white"
+                  >
+                    <option value="bottom-right">Bottom Right</option>
+                    <option value="bottom-left">Bottom Left</option>
+                    <option value="top-right">Top Right</option>
+                    <option value="top-left">Top Left</option>
+                  </select>
+                </div>
+
+                {/* Restored Padding Sliders */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                      Chat Body Padding ({padding}px)
+                    </label>
+                    <input
+                      type="range"
+                      min="8"
+                      max="32"
+                      value={padding}
+                      onChange={(e) => setPadding(e.target.value)}
+                      className="w-full accent-indigo-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                      Icon Padding ({iconPadding}px)
+                    </label>
+                    <input
+                      type="range"
+                      min="8"
+                      max="24"
+                      value={iconPadding}
+                      onChange={(e) => setIconPadding(e.target.value)}
+                      className="w-full accent-indigo-600"
+                    />
+                  </div>
+                </div>
+
+                {/* Restored Advanced Custom CSS */}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Custom CSS Override</label>
+                  <textarea
+                    value={customCss}
+                    onChange={(e) => setCustomCss(e.target.value)}
+                    rows={5}
+                    placeholder="/* Enter custom CSS rules here */"
+                    className="w-full p-3 border border-slate-800 rounded-xl text-xs font-mono bg-slate-900 text-emerald-400 outline-none"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* ADVANCED SETTINGS TAB */}
+            {activeTab === 'advanced' && (
+              <div className="space-y-6">
+                <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-200">
+                  <span className="text-xs font-semibold text-slate-700 uppercase">Enable Chatbot</span>
+                  <input
+                    type="checkbox"
+                    checked={botActive}
+                    onChange={(e) => setBotActive(e.target.checked)}
+                    className="w-4 h-4 text-indigo-600 rounded"
+                  />
+                </div>
+
+                <div className="p-4 border border-slate-200 rounded-xl space-y-4 bg-slate-50/50">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-800 uppercase">AI Responses</span>
+                    <input
+                      type="checkbox"
+                      checked={aiEnabled}
+                      onChange={(e) => setAiEnabled(e.target.checked)}
+                      className="w-4 h-4 text-indigo-600 rounded"
+                    />
+                  </div>
+
+                  {aiEnabled && (
+                    <div className="space-y-3 pt-2">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">AI Provider</label>
+                        <select
+                          value={aiProvider}
+                          onChange={(e) => setAiProvider(e.target.value as any)}
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm outline-none bg-white"
+                        >
+                          <option value="gemini">Google Gemini AI</option>
+                          <option value="claude">Anthropic Claude AI</option>
+                          <option value="openai">OpenAI (GPT-4o)</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">API Key</label>
+                        <input
+                          type="password"
+                          value={apiKey}
+                          onChange={(e) => setApiKey(e.target.value)}
+                          placeholder="Paste API Key here..."
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm outline-none bg-white"
+                        />
+                      </div>
                     </div>
                   )}
                 </div>
