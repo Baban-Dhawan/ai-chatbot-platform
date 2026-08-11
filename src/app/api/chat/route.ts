@@ -1,34 +1,119 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+import { supabase } from '@/lib/supabase';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
-};
-
-export async function OPTIONS() {
-  return new NextResponse(null, { status: 204, headers: corsHeaders });
+function corsHeaders() {
+  return {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  };
 }
 
-export async function POST(req: NextRequest) {
+export async function OPTIONS() {
+  return NextResponse.json({}, { headers: corsHeaders() });
+}
+
+export async function POST(req: Request) {
   try {
-    const { message, botId } = await req.json();
+    const { botId, message } = await req.json();
 
-    if (!message) {
-      return NextResponse.json({ error: 'Message required' }, { status: 400, headers: corsHeaders });
+    if (!botId || !message) {
+      return NextResponse.json({ error: 'Bot ID and message are required' }, { status: 400, headers: corsHeaders() });
     }
 
-    const cleanMessage = message.trim().toLowerCase();
-    const greetings = ['hi', 'hello', 'hey', 'hi there', 'hola'];
+    // 1. Fetch Bot Configuration from Supabase
+    const { data: bot, error } = await supabase
+      .from('bots')
+      .select('*')
+      .eq('id', botId)
+      .single();
 
-    let reply = 'Hello! How can I assist you with ilFornino products?';
-
-    if (!greetings.some((g) => cleanMessage.startsWith(g))) {
-      reply = 'Thank you for reaching out! Claude AI will answer this query once Module 2 is active.';
+    if (error || !bot) {
+      return NextResponse.json({ error: 'Bot not found' }, { status: 404, headers: corsHeaders() });
     }
 
-    return NextResponse.json({ reply }, { status: 200, headers: corsHeaders });
-  } catch (error) {
-    return NextResponse.json({ error: 'Server error' }, { status: 500, headers: corsHeaders });
+    if (!bot.ai_enabled || !bot.api_key) {
+      return NextResponse.json({
+        reply: `[AI Disabled/No API Key]: I received your message: "${message}". Please configure your API key in the dashboard.`
+      }, { headers: corsHeaders() });
+    }
+
+    const apiKey = bot.api_key;
+    const provider = bot.ai_provider || 'gemini';
+    const systemPrompt = bot.system_prompt || 'You are a helpful assistant.';
+
+    let aiReply = '';
+
+    // 2. GOOGLE GEMINI AI
+    if (provider === 'gemini') {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [
+              {
+                role: 'user',
+                parts: [
+                  { text: `System Instruction/Knowledge Base:\n${systemPrompt}\n\nUser Question: ${message}` }
+                ]
+              }
+            ],
+          }),
+        }
+      );
+
+      const data = await response.json();
+      aiReply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Sorry, Gemini could not process your request.';
+    }
+
+    // 3. OPENAI GPT-4o MINI
+    else if (provider === 'openai') {
+      const response = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: message }
+          ],
+        }),
+      });
+
+      const data = await response.json();
+      aiReply = data?.choices?.[0]?.message?.content || 'Sorry, OpenAI could not process your request.';
+    }
+
+    // 4. ANTHROPIC CLAUDE
+    else if (provider === 'claude') {
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+        },
+        body: JSON.stringify({
+          model: 'claude-3-haiku-20240307',
+          max_tokens: 400,
+          system: systemPrompt,
+          messages: [{ role: 'user', content: message }],
+        }),
+      });
+
+      const data = await response.json();
+      aiReply = data?.content?.[0]?.text || 'Sorry, Claude could not process your request.';
+    }
+
+    return NextResponse.json({ reply: aiReply }, { headers: corsHeaders() });
+
+  } catch (err) {
+    console.error('AI Processing Error:', err);
+    return NextResponse.json({ error: 'Server error processing AI message' }, { status: 500, headers: corsHeaders() });
   }
 }

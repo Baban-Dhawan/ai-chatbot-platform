@@ -52,6 +52,7 @@ export async function GET(req: Request) {
       botActive: data.bot_active,
       aiEnabled: data.ai_enabled,
       aiProvider: data.ai_provider,
+      systemPrompt: data.system_prompt || 'You are a helpful customer support assistant. Answer concisely and politely.',
     };
 
     return NextResponse.json(config, { status: 200, headers: corsHeaders() });
@@ -82,6 +83,7 @@ export async function POST(req: Request) {
       botActive,
       aiEnabled,
       aiProvider,
+      systemPrompt,
     } = body;
 
     if (!botId) {
@@ -110,6 +112,7 @@ export async function POST(req: Request) {
           bot_active: botActive,
           ai_enabled: aiEnabled,
           ai_provider: aiProvider,
+          system_prompt: systemPrompt,
           updated_at: new Date().toISOString(),
         },
         { onConflict: 'id' }
