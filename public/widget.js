@@ -32,6 +32,9 @@
         const welcomeMessage = config.welcomeMessage || 'Hello! How can I help you?';
         const quickOptions = config.quickOptions || [];
 
+        // Check if options are present to initially disable input fields
+        const hasOptions = quickOptions.length > 0;
+
         let posStyles = 'bottom: 24px; right: 24px; flex-direction: column; align-items: flex-end;';
         if (position === 'bottom-left') posStyles = 'bottom: 24px; left: 24px; flex-direction: column; align-items: flex-start;';
         if (position === 'top-right') posStyles = 'top: 24px; right: 24px; flex-direction: column-reverse; align-items: flex-end;';
@@ -136,18 +139,29 @@
             color: #ffffff;
           }
 
+          .ilf-input-field:disabled,
+          .ilf-send-btn:disabled {
+            opacity: 0.5 !important;
+            cursor: not-allowed !important;
+          }
+
           ${customCss}
         `;
         document.head.appendChild(styleElement);
 
-        // Build HTML Quick Options List
+        // Build HTML Quick Options List with "Something else" as the final option
         let optionsMarkup = '';
-        if (quickOptions.length > 0) {
+        if (hasOptions) {
+          const allOptions = [
+            ...quickOptions,
+            { label: 'Something else', answer: 'custom' }
+          ];
+
           optionsMarkup = `
             <div id="ilf-options-container-${botId}" style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px;">
-              ${quickOptions
+              ${allOptions
                 .map(
-                  (opt, i) =>
+                  (opt) =>
                     `<button class="ilf-option-btn" data-answer="${opt.answer}">${opt.label}</button>`
                 )
                 .join('')}
@@ -170,8 +184,22 @@
               ${optionsMarkup}
             </div>
             <div style="padding: 10px; border-top: 1px solid rgba(0,0,0,0.08); display: flex; gap: 6px; background: #fff;">
-              <input type="text" id="ilf-input-${botId}" placeholder="Type a message..." style="flex:1; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; outline: none; font-size: 13px; color: #333;" />
-              <button id="ilf-send-${botId}" style="background: ${themeColor}; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;">Send</button>
+              <input 
+                type="text" 
+                id="ilf-input-${botId}" 
+                class="ilf-input-field"
+                placeholder="${hasOptions ? 'Select an option above...' : 'Type a message...'}" 
+                ${hasOptions ? 'disabled' : ''} 
+                style="flex:1; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; outline: none; font-size: 13px; color: #333;" 
+              />
+              <button 
+                id="ilf-send-${botId}" 
+                class="ilf-send-btn"
+                ${hasOptions ? 'disabled' : ''} 
+                style="background: ${themeColor}; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;"
+              >
+                Send
+              </button>
             </div>
           </div>
 
@@ -185,7 +213,7 @@
 
         document.body.appendChild(container);
 
-        // Bind Events
+        // Bind Elements
         const chatBox = document.getElementById(`ilf-chat-box-${botId}`);
         const triggerBtn = document.getElementById(`ilf-trigger-${botId}`);
         const closeBtn = document.getElementById(`ilf-close-${botId}`);
@@ -211,28 +239,48 @@
             const label = btn.textContent;
             const answer = btn.getAttribute('data-answer');
 
-            // Append user choice
+            // Append user choice message
             const userMsg = document.createElement('div');
             userMsg.className = 'ilf-msg-user';
             userMsg.textContent = label;
             messagesContainer.appendChild(userMsg);
 
-            // Hide options after selection
+            // Hide options list after selection
             const optBox = document.getElementById(`ilf-options-container-${botId}`);
             if (optBox) optBox.style.display = 'none';
 
-            // Append answer
-            setTimeout(() => {
-              const botMsg = document.createElement('div');
-              botMsg.className = 'ilf-msg-bot';
-              botMsg.textContent = answer;
-              messagesContainer.appendChild(botMsg);
-              messagesContainer.scrollTop = messagesContainer.scrollHeight;
-            }, 300);
+            if (answer === 'custom') {
+              // Enable the text input field & send button
+              inputField.disabled = false;
+              sendBtn.disabled = false;
+              inputField.placeholder = 'Type a message...';
+              inputField.focus();
+
+              setTimeout(() => {
+                const botMsg = document.createElement('div');
+                botMsg.className = 'ilf-msg-bot';
+                botMsg.textContent = 'How can I help you today? Please type your request below.';
+                messagesContainer.appendChild(botMsg);
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+              }, 300);
+            } else {
+              // Standard preset option response
+              setTimeout(() => {
+                const botMsg = document.createElement('div');
+                botMsg.className = 'ilf-msg-bot';
+                botMsg.textContent = answer;
+                messagesContainer.appendChild(botMsg);
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+              }, 300);
+            }
+
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
           });
         });
 
         function sendMessage() {
+          if (inputField.disabled) return;
+
           const text = inputField.value.trim();
           if (!text) return;
 
