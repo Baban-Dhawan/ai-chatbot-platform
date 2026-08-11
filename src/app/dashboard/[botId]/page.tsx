@@ -18,6 +18,9 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
   const [textColor, setTextColor] = useState('#1E293B');
   const [bgColor, setBgColor] = useState('#FFFFFF');
   const [position, setPosition] = useState('bottom-right');
+  const [padding, setPadding] = useState('16');
+  const [iconPadding, setIconPadding] = useState('12');
+  const [customCss, setCustomCss] = useState('');
   const [botActive, setBotActive] = useState(true);
 
   // AI Settings State
@@ -33,6 +36,7 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
   // UI State
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState('');
+  const [copied, setCopied] = useState(false);
 
   // 1. Load Bot Data from Supabase
   useEffect(() => {
@@ -47,6 +51,9 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
           setTextColor(config.textColor || '#1E293B');
           setBgColor(config.bgColor || '#FFFFFF');
           setPosition(config.position || 'bottom-right');
+          setPadding(config.padding || '16');
+          setIconPadding(config.iconPadding || '12');
+          setCustomCss(config.customCss || '');
           setBotActive(config.botActive ?? true);
           setAiEnabled(config.aiEnabled ?? true);
           setAiProvider(config.aiProvider || 'gemini');
@@ -98,6 +105,9 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
           textColor,
           bgColor,
           position,
+          padding,
+          iconPadding,
+          customCss,
           botActive,
           aiEnabled,
           aiProvider,
@@ -132,7 +142,14 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
     setQuickOptions(quickOptions.filter((_, i) => i !== index));
   };
 
+  // Copy Embed Code Handler
   const embedCode = `<script src="${typeof window !== 'undefined' ? window.location.origin : ''}/widget.js" data-bot-id="${botId}" async></script>`;
+
+  const handleCopyCode = () => {
+    navigator.clipboard.writeText(embedCode);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 p-8">
@@ -205,29 +222,28 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
               )}
             </div>
 
-            {/* General Settings */}
+            {/* General & Basic Settings */}
             <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-              <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">General & Styling</h2>
+              <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">General Settings</h2>
               
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Bot Name</label>
-                  <input
-                    type="text"
-                    value={botName}
-                    onChange={(e) => setBotName(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-indigo-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Widget Theme Color</label>
-                  <input
-                    type="color"
-                    value={themeColor}
-                    onChange={(e) => setThemeColor(e.target.value)}
-                    className="w-full h-9 p-1 border border-slate-200 rounded-lg cursor-pointer"
-                  />
-                </div>
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <span className="text-xs font-semibold text-slate-700">Bot Active Status</span>
+                <input
+                  type="checkbox"
+                  checked={botActive}
+                  onChange={(e) => setBotActive(e.target.checked)}
+                  className="w-4 h-4 accent-indigo-600"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Bot Name</label>
+                <input
+                  type="text"
+                  value={botName}
+                  onChange={(e) => setBotName(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-indigo-500"
+                />
               </div>
 
               <div>
@@ -237,6 +253,89 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
                   value={welcomeMessage}
                   onChange={(e) => setWelcomeMessage(e.target.value)}
                   className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-indigo-500"
+                />
+              </div>
+            </div>
+
+            {/* Layout & Styling Controls (RESTORED) */}
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+              <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Layout & Appearance</h2>
+              
+              {/* Color Pickers */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Theme Color</label>
+                  <input
+                    type="color"
+                    value={themeColor}
+                    onChange={(e) => setThemeColor(e.target.value)}
+                    className="w-full h-9 p-1 border border-slate-200 rounded-lg cursor-pointer"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Text Color</label>
+                  <input
+                    type="color"
+                    value={textColor}
+                    onChange={(e) => setTextColor(e.target.value)}
+                    className="w-full h-9 p-1 border border-slate-200 rounded-lg cursor-pointer"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Background Color</label>
+                  <input
+                    type="color"
+                    value={bgColor}
+                    onChange={(e) => setBgColor(e.target.value)}
+                    className="w-full h-9 p-1 border border-slate-200 rounded-lg cursor-pointer"
+                  />
+                </div>
+              </div>
+
+              {/* Position & Padding */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Widget Position</label>
+                  <select
+                    value={position}
+                    onChange={(e) => setPosition(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-indigo-500"
+                  >
+                    <option value="bottom-right">Bottom Right</option>
+                    <option value="bottom-left">Bottom Left</option>
+                    <option value="top-right">Top Right</option>
+                    <option value="top-left">Top Left</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Window Padding (px)</label>
+                  <input
+                    type="number"
+                    value={padding}
+                    onChange={(e) => setPadding(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Icon Padding (px)</label>
+                  <input
+                    type="number"
+                    value={iconPadding}
+                    onChange={(e) => setIconPadding(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-indigo-500"
+                  />
+                </div>
+              </div>
+
+              {/* Custom CSS */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Custom CSS</label>
+                <textarea
+                  rows={3}
+                  value={customCss}
+                  placeholder=".ilf-chat-window { border-radius: 20px; }"
+                  onChange={(e) => setCustomCss(e.target.value)}
+                  className="w-full p-3 font-mono text-xs border border-slate-200 rounded-lg outline-none focus:border-indigo-500 resize-none"
                 />
               </div>
             </div>
@@ -286,7 +385,7 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
 
           {/* Embed Code Panel */}
           <div className="space-y-6">
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-3 sticky top-8">
               <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Embed Code</h2>
               <p className="text-xs text-slate-500">Paste this script snippet before the closing <code className="bg-slate-100 px-1 py-0.5 rounded">&lt;/body&gt;</code> tag of any site.</p>
               <textarea
@@ -296,10 +395,12 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
                 className="w-full p-3 bg-slate-900 text-emerald-400 font-mono text-[11px] rounded-lg border-none outline-none resize-none"
               />
               <button
-                onClick={() => navigator.clipboard.writeText(embedCode)}
-                className="w-full py-2 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs rounded-lg transition-colors"
+                onClick={handleCopyCode}
+                className={`w-full py-2 text-white font-semibold text-xs rounded-lg transition-colors ${
+                  copied ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-slate-800 hover:bg-slate-900'
+                }`}
               >
-                Copy Embed Script
+                {copied ? 'Copied!' : 'Copy Embed Script'}
               </button>
             </div>
           </div>
