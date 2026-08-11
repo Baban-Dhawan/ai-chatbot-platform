@@ -1,8 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import Script from 'next/script';
 
 export default function BotConfigPage() {
   const params = useParams();
@@ -13,12 +12,12 @@ export default function BotConfigPage() {
   const [copied, setCopied] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  // Form States
+  // General Tab State
   const [botName, setBotName] = useState('');
   const [welcomeMessage, setWelcomeMessage] = useState('');
   const [systemPrompt, setSystemPrompt] = useState('');
 
-  // Common Visual Styling Options
+  // Common Visual Styling Tab State
   const [themeColor, setThemeColor] = useState('#4F46E5');
   const [textColor, setTextColor] = useState('#1E293B');
   const [bgColor, setBgColor] = useState('#FFFFFF');
@@ -27,7 +26,7 @@ export default function BotConfigPage() {
   const [iconPadding, setIconPadding] = useState('12');
   const [customCss, setCustomCss] = useState('');
 
-  // Advanced Settings Options
+  // Advanced Settings Tab State
   const [apiKey, setApiKey] = useState('');
   const [rateLimit, setRateLimit] = useState('20');
   const [sessionTimeout, setSessionTimeout] = useState('30');
@@ -35,46 +34,79 @@ export default function BotConfigPage() {
 
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000';
 
-  const fetchBotDetails = async () => {
-    const token = localStorage.getItem('user_token');
-    const res = await fetch(`/api/bot?botId=${botId}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+  // Helper function to re-inject & execute widget script instantly without page refresh
+  const reloadLiveWidget = useCallback(() => {
+    if (!botId) return;
 
-    if (res.status === 401) {
-      router.push('/');
-      return;
-    }
+    // 1. Remove old DOM elements and styles if present
+    document.getElementById(`ilf-widget-container-${botId}`)?.remove();
+    document.getElementById(`ilf-custom-style-${botId}`)?.remove();
+    document.getElementById(`ilf-script-${botId}`)?.remove();
 
-    if (res.ok) {
-      const data = await res.json();
-      setBotName(data.botName || '');
-      setWelcomeMessage(data.welcomeMessage || '');
-      setSystemPrompt(data.systemPrompt || '');
-      setThemeColor(data.themeColor || '#4F46E5');
-      setTextColor(data.textColor || '#1E293B');
-      setBgColor(data.bgColor || '#FFFFFF');
-      setPosition(data.position || 'bottom-right');
-      setPadding(data.padding || '16');
-      setIconPadding(data.iconPadding || '12');
-      setCustomCss(data.customCss || '');
-      setApiKey(data.apiKey || '');
-      setRateLimit(data.rateLimit || '20');
-      setSessionTimeout(data.sessionTimeout || '30');
-      setBotActive(data.botActive ?? true);
+    // 2. Create and inject fresh script tag
+    const script = document.createElement('script');
+    script.id = `ilf-script-${botId}`;
+    script.src = `/widget.js`;
+    script.setAttribute('data-bot-id', botId);
+    script.async = true;
+    document.body.appendChild(script);
+  }, [botId]);
+
+  // Fetch bot configuration details from backend API
+  const fetchBotDetails = useCallback(async () => {
+    try {
+      const token = localStorage.getItem('user_token');
+      const res = await fetch(`/api/bot?botId=${botId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (res.status === 401) {
+        router.push('/');
+        return;
+      }
+
+      if (res.ok) {
+        const data = await res.json();
+        setBotName(data.botName || '');
+        setWelcomeMessage(data.welcomeMessage || '');
+        setSystemPrompt(data.systemPrompt || '');
+        setThemeColor(data.themeColor || '#4F46E5');
+        setTextColor(data.textColor || '#1E293B');
+        setBgColor(data.bgColor || '#FFFFFF');
+        setPosition(data.position || 'bottom-right');
+        setPadding(data.padding || '16');
+        setIconPadding(data.iconPadding || '12');
+        setCustomCss(data.customCss || '');
+        setApiKey(data.apiKey || '');
+        setRateLimit(data.rateLimit || '20');
+        setSessionTimeout(data.sessionTimeout || '30');
+        setBotActive(data.botActive ?? true);
+      }
+    } catch (error) {
+      console.error('Failed to fetch bot details:', error);
     }
-  };
+  }, [botId, router]);
 
   useEffect(() => {
-    if (botId) fetchBotDetails();
-  }, [botId]);
+    if (botId) {
+      fetchBotDetails();
+      reloadLiveWidget();
+    }
+
+    // Cleanup widget elements on unmount or route change
+    return () => {
+      document.getElementById(`ilf-widget-container-${botId}`)?.remove();
+      document.getElementById(`ilf-custom-style-${botId}`)?.remove();
+      document.getElementById(`ilf-script-${botId}`)?.remove();
+    };
+  }, [botId, fetchBotDetails, reloadLiveWidget]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     const token = localStorage.getItem('user_token');
 
-    await fetch('/api/bot', {
+    const res = await fetch('/api/bot', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -100,7 +132,11 @@ export default function BotConfigPage() {
     });
 
     setSaving(false);
-    alert('Settings updated successfully!');
+
+    if (res.ok) {
+      // Re-trigger live preview immediately without page refresh
+      reloadLiveWidget();
+    }
   };
 
   const handleDelete = async () => {
@@ -119,7 +155,7 @@ export default function BotConfigPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
-      {/* Top Header Navigation */}
+      {/* Navigation Header */}
       <header className="bg-white border-b border-slate-200 px-8 py-4 flex justify-between items-center shadow-xs">
         <div className="flex items-center space-x-4">
           <button
@@ -129,7 +165,7 @@ export default function BotConfigPage() {
             ← Back to Projects
           </button>
           <span className="text-slate-300">|</span>
-          <h1 className="text-base font-bold text-slate-800">{botName}</h1>
+          <h1 className="text-base font-bold text-slate-800">{botName || 'Chatbot Project'}</h1>
           <span className="text-xs font-mono text-slate-400">({botId})</span>
         </div>
 
@@ -141,10 +177,10 @@ export default function BotConfigPage() {
         </button>
       </header>
 
-      {/* Main Configuration Layout */}
+      {/* Main Configuration Workspace */}
       <div className="max-w-6xl w-full mx-auto p-8 grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
         
-        {/* Left Form Settings */}
+        {/* Left Options Form */}
         <div className="md:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
           
           {/* Navigation Tabs */}
@@ -166,7 +202,7 @@ export default function BotConfigPage() {
           </div>
 
           <form onSubmit={handleSave} className="p-6 space-y-5">
-            {/* General Tab */}
+            {/* General Settings */}
             {activeTab === 'general' && (
               <div className="space-y-4">
                 <div>
@@ -200,7 +236,7 @@ export default function BotConfigPage() {
               </div>
             )}
 
-            {/* Visual Styling Tab */}
+            {/* Styling Settings */}
             {activeTab === 'styling' && (
               <div className="space-y-4">
                 <div className="grid grid-cols-3 gap-4">
@@ -281,7 +317,7 @@ export default function BotConfigPage() {
               </div>
             )}
 
-            {/* Advanced Settings Tab */}
+            {/* Advanced Settings */}
             {activeTab === 'advanced' && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-200">
@@ -340,11 +376,11 @@ export default function BotConfigPage() {
           </form>
         </div>
 
-        {/* Right Embed Code & Live Info */}
+        {/* Right Embed Snippet Display */}
         <div className="md:col-span-5 space-y-6">
           <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-3">
             <h3 className="text-sm font-bold text-slate-800">Embed Code</h3>
-            <p className="text-xs text-slate-500">Copy this code to embed this chatbot on your site:</p>
+            <p className="text-xs text-slate-500">Copy this snippet to embed the chatbot on external sites:</p>
             <div className="bg-slate-900 text-emerald-400 p-3 rounded-xl font-mono text-xs break-all">
               <code>{embedScript}</code>
             </div>
@@ -356,14 +392,11 @@ export default function BotConfigPage() {
               }}
               className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg transition-colors border border-slate-200"
             >
-              {copied ? '✓ Copied' : 'Copy Embed Snippet'}
+              {copied ? '✓ Copied to Clipboard' : 'Copy Embed Snippet'}
             </button>
           </div>
         </div>
       </div>
-
-      {/* Render selected widget for live interactive preview */}
-      <Script key={botId} src="/widget.js" data-bot-id={botId} strategy="lazyOnload" />
     </div>
   );
 }
