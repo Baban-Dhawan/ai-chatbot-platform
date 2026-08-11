@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-// Initialized as empty so no default assistant appears automatically
 let botDatabase: Record<string, any> = {};
 
-// Simple Bearer token authorization guard
 function isAuthorized(req: NextRequest) {
   const authHeader = req.headers.get('Authorization');
   return authHeader && authHeader.startsWith('Bearer ');
@@ -16,7 +14,24 @@ export async function GET(req: NextRequest) {
   // Widget embeds fetch without auth headers
   if (botId && !req.headers.get('Authorization')) {
     const config = botDatabase[botId];
-    return NextResponse.json(config || { error: 'Not found' }, { status: config ? 200 : 404 });
+
+    // Return active configuration fallback if Vercel serverless function memory was cleared
+    if (!config) {
+      return NextResponse.json({
+        botId,
+        botName: 'Chat Assistant',
+        welcomeMessage: 'Hello! How can I help you today?',
+        themeColor: '#4F46E5',
+        textColor: '#1E293B',
+        bgColor: '#FFFFFF',
+        position: 'bottom-right',
+        padding: '16',
+        iconPadding: '12',
+        botActive: true,
+      });
+    }
+
+    return NextResponse.json(config);
   }
 
   if (!isAuthorized(req)) {

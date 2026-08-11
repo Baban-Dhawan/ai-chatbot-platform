@@ -1,25 +1,32 @@
 (function () {
   function initWidget() {
-    // 1. Locate script tag and pull bot ID
-    const scripts = document.querySelectorAll('script[data-bot-id]');
-    const scriptTag = scripts[scripts.length - 1];
+    // 1. Locate the active script tag
+    const scriptTag =
+      document.querySelector('script[data-bot-id="bot_1786440523191"]') ||
+      document.querySelector('script[data-bot-id]') ||
+      document.currentScript;
 
     if (!scriptTag) return;
     const botId = scriptTag.getAttribute('data-bot-id');
     if (!botId) return;
 
-    const baseUrl = new URL(scriptTag.src).origin;
+    // Get the hosting domain dynamically (https://ai-chatbot-platform-gilt.vercel.app)
+    const scriptSrc = new URL(scriptTag.src);
+    const baseUrl = scriptSrc.origin;
 
-    // 2. Clear pre-existing instances (prevents duplicate widgets)
+    // 2. Clear pre-existing instances to prevent duplicates
     const existingContainer = document.getElementById(`ilf-widget-container-${botId}`);
     if (existingContainer) existingContainer.remove();
 
     const existingStyle = document.getElementById(`ilf-custom-style-${botId}`);
     if (existingStyle) existingStyle.remove();
 
-    // 3. Fetch latest bot settings from endpoint
-    fetch(`${baseUrl}/api/bot?botId=${botId}`)
-      .then((res) => res.json())
+    // 3. Fetch latest bot settings from your API
+    fetch(`${baseUrl}/api/bot?botId=${botId}&t=${Date.now()}`)
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed to fetch widget config');
+        return res.json();
+      })
       .then((config) => {
         if (!config || config.botActive === false) return;
 
@@ -32,13 +39,12 @@
         const customCss = config.customCss || '';
         const welcomeMessage = config.welcomeMessage || 'Hello! How can I help you?';
 
-        // Position coordinates for fixed corner positioning
         let posStyles = 'bottom: 24px; right: 24px; flex-direction: column; align-items: flex-end;';
         if (position === 'bottom-left') posStyles = 'bottom: 24px; left: 24px; flex-direction: column; align-items: flex-start;';
         if (position === 'top-right') posStyles = 'top: 24px; right: 24px; flex-direction: column-reverse; align-items: flex-end;';
         if (position === 'top-left') posStyles = 'top: 24px; left: 24px; flex-direction: column-reverse; align-items: flex-start;';
 
-        // 4. Inject Dynamic Styling
+        // 4. Inject Styles
         const styleElement = document.createElement('style');
         styleElement.id = `ilf-custom-style-${botId}`;
         styleElement.innerHTML = `
@@ -130,7 +136,7 @@
         `;
         document.head.appendChild(styleElement);
 
-        // 5. Inject Widget Container
+        // 5. Build Widget DOM
         const container = document.createElement('div');
         container.id = `ilf-widget-container-${botId}`;
         container.className = 'ilf-widget-wrapper';
@@ -162,7 +168,7 @@
 
         document.body.appendChild(container);
 
-        // 6. Interactive Event Handlers
+        // 6. Bind Events
         const chatBox = document.getElementById(`ilf-chat-box-${botId}`);
         const triggerBtn = document.getElementById(`ilf-trigger-${botId}`);
         const closeBtn = document.getElementById(`ilf-close-${botId}`);
@@ -181,12 +187,10 @@
         triggerBtn.addEventListener('click', toggleChat);
         closeBtn.addEventListener('click', toggleChat);
 
-        // Send Message Functionality
         function sendMessage() {
           const text = inputField.value.trim();
           if (!text) return;
 
-          // 1. Append User Message
           const userMsg = document.createElement('div');
           userMsg.className = 'ilf-msg-user';
           userMsg.textContent = text;
@@ -195,18 +199,16 @@
           inputField.value = '';
           messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
-          // 2. Simulate Bot Echo Response
           setTimeout(() => {
             const botMsg = document.createElement('div');
             botMsg.className = 'ilf-msg-bot';
-            botMsg.textContent = `Thanks for reaching out! You said: "${text}"`;
+            botMsg.textContent = `Thanks for your message! You said: "${text}"`;
             messagesContainer.appendChild(botMsg);
             messagesContainer.scrollTop = messagesContainer.scrollHeight;
           }, 600);
         }
 
         sendBtn.addEventListener('click', sendMessage);
-
         inputField.addEventListener('keydown', (e) => {
           if (e.key === 'Enter') {
             e.preventDefault();
@@ -214,7 +216,7 @@
           }
         });
       })
-      .catch((err) => console.error('Error fetching chatbot configuration:', err));
+      .catch((err) => console.error('Chatbot Embed Error:', err));
   }
 
   if (document.readyState === 'loading') {
