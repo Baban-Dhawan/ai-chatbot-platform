@@ -1,19 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-let botDatabase: Record<string, any> = {
-  'bot_default': {
-    botId: 'bot_default',
-    botName: 'Default Assistant',
-    welcomeMessage: 'Hello! How can I help you today?',
-    themeColor: '#4F46E5',
-    textColor: '#1E293B',
-    bgColor: '#FFFFFF',
-    position: 'bottom-right',
-    padding: '16',
-    iconPadding: '12',
-    botActive: true,
-  },
-};
+// Initialized as empty so no default assistant appears automatically
+let botDatabase: Record<string, any> = {};
 
 // Simple Bearer token authorization guard
 function isAuthorized(req: NextRequest) {
