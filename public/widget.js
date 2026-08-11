@@ -1,135 +1,152 @@
 (function () {
-  const currentScript = document.currentScript || (function () {
-    const scripts = document.getElementsByTagName('script');
-    return scripts[scripts.length - 1];
-  })();
+  // 1. Get the current script tag and botId
+  const scriptTag = document.currentScript || document.querySelector('script[data-bot-id]');
+  if (!scriptTag) return;
 
-  const botId = currentScript ? currentScript.getAttribute('data-bot-id') : 'bot_ilfornino_123';
-  const scriptSrc = currentScript ? currentScript.src : '';
-  const apiBaseUrl = scriptSrc ? new URL(scriptSrc).origin : 'http://localhost:3000';
+  const botId = scriptTag.getAttribute('data-bot-id');
+  if (!botId) return;
 
-  if (window.__ilForninoChatLoaded) return;
-  window.__ilForninoChatLoaded = true;
+  const baseUrl = new URL(scriptTag.src).origin;
 
-  async function initChatbot() {
-    let config = {
-      botName: 'ilFornino Assistant',
-      welcomeMessage: 'Hello! How can I help you today?',
-      customCss: '',
-    };
-
-    try {
-      const res = await fetch(`${apiBaseUrl}/api/bot?botId=${botId}`);
-      if (res.ok) {
-        const data = await res.json();
-        config = { ...config, ...data };
-      }
-    } catch (e) {
-      console.warn('Could not load remote bot config, using defaults.');
-    }
-
-    // Default base styles
-    const baseStyles = `
-      #ilf-chat-widget * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-      #ilf-chat-trigger {
-        position: fixed; bottom: 20px; right: 20px; width: 60px; height: 60px;
-        border-radius: 50%; background-color: #D32F2F; color: #fff;
-        border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.25); cursor: pointer; z-index: 999999;
-        display: flex; align-items: center; justify-content: center; transition: transform 0.2s;
-      }
-      #ilf-chat-trigger:hover { transform: scale(1.05); }
-      #ilf-chat-box {
-        position: fixed; bottom: 90px; right: 20px; width: 360px; max-width: calc(100vw - 40px);
-        height: 520px; max-height: calc(100vh - 120px); background: #fff; border-radius: 12px;
-        box-shadow: 0 8px 32px rgba(0,0,0,0.2); z-index: 999999; display: none;
-        flex-direction: column; overflow: hidden; border: 1px solid #e0e0e0;
-      }
-      #ilf-chat-box.open { display: flex; }
-      .ilf-chat-header { background-color: #D32F2F; color: #fff; padding: 16px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
-      .ilf-chat-header-close { background: transparent; border: none; color: #fff; font-size: 20px; cursor: pointer; }
-      .ilf-chat-messages { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; background-color: #f9f9f9; }
-      .ilf-message { max-width: 80%; padding: 10px 14px; border-radius: 12px; font-size: 14px; line-height: 1.4; word-wrap: break-word; }
-      .ilf-message.bot { background: #ffffff; color: #333; align-self: flex-start; border: 1px solid #e2e2e2; border-bottom-left-radius: 2px; }
-      .ilf-message.user { background: #D32F2F; color: #ffffff; align-self: flex-end; border-bottom-right-radius: 2px; }
-      .ilf-chat-input-area { display: flex; padding: 12px; background: #ffffff; border-top: 1px solid #eeeeee; }
-      .ilf-chat-input-area input { flex: 1; border: 1px solid #cccccc; border-radius: 20px; padding: 10px 14px; font-size: 14px; outline: none; }
-      .ilf-chat-input-area button { background: #D32F2F; color: white; border: none; border-radius: 50%; width: 38px; height: 38px; margin-left: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-    `;
-
-    // Inject Base Styles + Custom CSS overrides
-    const styleTag = document.createElement('style');
-    styleTag.textContent = baseStyles + '\n' + (config.customCss || '');
-    document.head.appendChild(styleTag);
-
-    // Inject DOM
-    const container = document.createElement('div');
-    container.id = 'ilf-chat-widget';
-    container.innerHTML = `
-      <button id="ilf-chat-trigger" aria-label="Open Chat">
-        <svg viewBox="0 0 24 24" style="width:28px;height:28px;fill:currentColor;"><path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z"/></svg>
-      </button>
-      <div id="ilf-chat-box">
-        <div class="ilf-chat-header">
-          <span>${config.botName}</span>
-          <button class="ilf-chat-header-close" id="ilf-chat-close">&times;</button>
-        </div>
-        <div class="ilf-chat-messages" id="ilf-chat-messages">
-          <div class="ilf-message bot">${config.welcomeMessage}</div>
-        </div>
-        <form class="ilf-chat-input-area" id="ilf-chat-form">
-          <input type="text" id="ilf-chat-input" placeholder="Type your message..." autocomplete="off" />
-          <button type="submit" aria-label="Send">
-            <svg style="width:18px;height:18px;" viewBox="0 0 24 24"><path fill="currentColor" d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
-          </button>
-        </form>
-      </div>
-    `;
-    document.body.appendChild(container);
-
-    const trigger = document.getElementById('ilf-chat-trigger');
-    const chatBox = document.getElementById('ilf-chat-box');
-    const closeBtn = document.getElementById('ilf-chat-close');
-    const form = document.getElementById('ilf-chat-form');
-    const input = document.getElementById('ilf-chat-input');
-    const messagesContainer = document.getElementById('ilf-chat-messages');
-
-    trigger.addEventListener('click', () => chatBox.classList.toggle('open'));
-    closeBtn.addEventListener('click', () => chatBox.classList.remove('open'));
-
-    function addMessage(text, sender) {
-      const msgDiv = document.createElement('div');
-      msgDiv.className = `ilf-message ${sender}`;
-      msgDiv.textContent = text;
-      messagesContainer.appendChild(msgDiv);
-      messagesContainer.scrollTop = messagesContainer.scrollHeight;
-    }
-
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const message = input.value.trim();
-      if (!message) return;
-
-      addMessage(message, 'user');
-      input.value = '';
-
-      try {
-        const response = await fetch(`${apiBaseUrl}/api/chat`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message, botId }),
-        });
-
-        const data = await response.json();
-        addMessage(data.reply || 'Hello!', 'bot');
-      } catch (err) {
-        addMessage('Hello!', 'bot');
-      }
-    });
+  // 2. Remove existing widget if re-rendered (for Next.js Live Preview)
+  const existingWidget = document.getElementById(`ilf-widget-container-${botId}`);
+  if (existingWidget) {
+    existingWidget.remove();
   }
 
-  if (document.readyState === 'complete') {
-    initChatbot();
-  } else {
-    window.addEventListener('load', initChatbot);
+  const existingStyle = document.getElementById(`ilf-custom-style-${botId}`);
+  if (existingStyle) {
+    existingStyle.remove();
   }
+
+  // 3. Fetch bot configuration from API
+  fetch(`${baseUrl}/api/bot?botId=${botId}`)
+    .then((res) => res.json())
+    .then((config) => {
+      if (!config || config.botActive === false) return;
+
+      // Extract options with sensible fallbacks
+      const themeColor = config.themeColor || '#4F46E5';
+      const textColor = config.textColor || '#1E293B';
+      const bgColor = config.bgColor || '#FFFFFF';
+      const position = config.position || 'bottom-right';
+      const padding = config.padding ? `${config.padding}px` : '16px';
+      const iconPadding = config.iconPadding ? `${config.iconPadding}px` : '12px';
+      const customCss = config.customCss || '';
+      const welcomeMessage = config.welcomeMessage || 'Hello! How can I help you?';
+
+      // 4. Position Logic
+      let positionStyles = 'bottom: 20px; right: 20px;';
+      if (position === 'bottom-left') positionStyles = 'bottom: 20px; left: 20px;';
+      if (position === 'top-right') positionStyles = 'top: 20px; right: 20px;';
+      if (position === 'top-left') positionStyles = 'top: 20px; left: 20px;';
+
+      // 5. Inject Dynamic Custom CSS Tag
+      const styleElement = document.createElement('style');
+      styleElement.id = `ilf-custom-style-${botId}`;
+      styleElement.innerHTML = `
+        .ilf-widget-wrapper {
+          position: fixed;
+          z-index: 999999;
+          ${positionStyles}
+          font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        .ilf-trigger-btn {
+          background-color: ${themeColor} !important;
+          padding: ${iconPadding} !important;
+          border-radius: 50%;
+          box-shadow: 0 4px 14px rgba(0,0,0,0.15);
+          cursor: pointer;
+          border: none;
+          outline: none;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: transform 0.2s;
+        }
+
+        .ilf-trigger-btn:hover {
+          transform: scale(1.05);
+        }
+
+        .ilf-chat-window {
+          display: none;
+          flex-direction: column;
+          width: 350px;
+          height: 480px;
+          background-color: ${bgColor} !important;
+          color: ${textColor} !important;
+          padding: ${padding} !important;
+          border-radius: 16px;
+          box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+          border: 1px solid rgba(0,0,0,0.08);
+          margin-bottom: 12px;
+        }
+
+        .ilf-chat-window.open {
+          display: flex;
+        }
+
+        .ilf-chat-header {
+          background-color: ${themeColor} !important;
+          color: #ffffff;
+          padding: 12px 16px;
+          border-radius: 12px 12px 0 0;
+          font-weight: bold;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+
+        /* Inject User's Custom CSS Override */
+        ${customCss}
+      `;
+      document.head.appendChild(styleElement);
+
+      // 6. Create Widget DOM Container
+      const container = document.createElement('div');
+      container.id = `ilf-widget-container-${botId}`;
+      container.className = 'ilf-widget-wrapper';
+
+      container.innerHTML = `
+        <div id="ilf-chat-box-${botId}" class="ilf-chat-window">
+          <div class="ilf-chat-header">
+            <span>${config.botName || 'Chat Assistant'}</span>
+            <button id="ilf-close-${botId}" style="background:none;border:none;color:#fff;cursor:pointer;font-size:16px;">✕</button>
+          </div>
+          <div style="flex: 1; padding: 12px; overflow-y: auto; font-size: 14px;" id="ilf-messages-${botId}">
+            <div style="background: rgba(0,0,0,0.05); padding: 8px 12px; border-radius: 8px; margin-bottom: 8px; max-width: 80%;">
+              ${welcomeMessage}
+            </div>
+          </div>
+          <div style="padding: 8px; border-top: 1px solid rgba(0,0,0,0.08); display: flex; gap: 6px;">
+            <input type="text" placeholder="Type a message..." style="flex:1; padding: 8px; border: 1px solid #ccc; border-radius: 6px; outline: none; font-size: 13px;" />
+            <button style="background: ${themeColor}; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 13px;">Send</button>
+          </div>
+        </div>
+
+        <button id="ilf-trigger-${botId}" class="ilf-trigger-btn" title="Open Chat">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+        </button>
+      `;
+
+      document.body.appendChild(container);
+
+      // 7. Toggle Open/Close Event
+      const chatBox = document.getElementById(`ilf-chat-box-${botId}`);
+      const triggerBtn = document.getElementById(`ilf-trigger-${botId}`);
+      const closeBtn = document.getElementById(`ilf-close-${botId}`);
+
+      triggerBtn.addEventListener('click', () => {
+        chatBox.classList.toggle('open');
+      });
+
+      closeBtn.addEventListener('click', () => {
+        chatBox.classList.remove('open');
+      });
+    })
+    .catch((err) => console.error('Widget failed to load:', err));
 })();
