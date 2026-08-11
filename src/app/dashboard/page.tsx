@@ -3,144 +3,160 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
-interface BotConfig {
+interface Project {
   botId: string;
   botName: string;
   welcomeMessage: string;
-  status?: string;
+  botActive: boolean;
+  createdAt: string;
 }
 
 export default function DashboardPage() {
-  const [bots, setBots] = useState<BotConfig[]>([]);
-  const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+  const [newBotName, setNewBotName] = useState('');
+  const [showModal, setShowModal] = useState(false);
 
-  const fetchBots = async () => {
+  // Fetch list of existing projects
+  const fetchProjects = async () => {
     try {
-      const token = localStorage.getItem('user_token');
-      const res = await fetch('/api/bot', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      if (res.status === 401) {
-        router.push('/');
-        return;
+      const res = await fetch('/api/projects');
+      if (res.ok) {
+        const data = await res.json();
+        setProjects(data.projects || []);
       }
-
-      const data = await res.json();
-      setBots(data.bots || []);
-    } catch (e) {
-      console.error('Failed to fetch bots');
+    } catch (err) {
+      console.error('Failed to load projects:', err);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchBots();
+    fetchProjects();
   }, []);
 
-  const handleCreateBot = async () => {
-    const name = prompt('Enter a name for your new chatbot project:');
-    if (!name?.trim()) return;
+  // Handle new project creation
+  const handleCreateProject = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreating(true);
 
-    const token = localStorage.getItem('user_token');
-    const res = await fetch('/api/bot', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        botName: name.trim(),
-        welcomeMessage: `Hello! Welcome to ${name.trim()}.`,
-      }),
-    });
+    try {
+      const res = await fetch('/api/projects', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ botName: newBotName.trim() || 'New Chatbot' }),
+      });
 
-    const data = await res.json();
-    if (data.success) {
-      router.push(`/dashboard/${data.bot.botId}`);
+      const data = await res.json();
+
+      if (res.ok && data.botId) {
+        // Redirect directly to the newly created bot's config page
+        router.push(`/dashboard/${data.botId}`);
+      } else {
+        alert(data.error || 'Failed to create project');
+      }
+    } catch (err) {
+      console.error('Error creating project:', err);
+      alert('Error creating project');
+    } finally {
+      setCreating(false);
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('user_token');
-    router.push('/');
-  };
-
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
-      {/* Header */}
-      <header className="bg-white border-b border-slate-200 px-8 py-4 flex justify-between items-center shadow-xs">
-        <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold text-lg">
-            🤖
-          </div>
-          <h1 className="text-xl font-bold text-slate-800 tracking-tight">Chatbot Manager</h1>
-        </div>
-        <button
-          onClick={handleLogout}
-          className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
-        >
-          Logout
-        </button>
-      </header>
-
-      {/* Main Content */}
-      <main className="max-w-7xl w-full mx-auto p-8 space-y-6">
-        <div className="flex justify-between items-center border-b border-slate-200 pb-4">
+    <div className="min-h-screen bg-slate-50 text-slate-900 p-8">
+      <div className="max-w-5xl mx-auto space-y-6">
+        
+        {/* Header Section */}
+        <div className="flex justify-between items-center border-b border-slate-200 pb-5">
           <div>
-            <h2 className="text-xl font-bold text-slate-900">Your Projects</h2>
-            <p className="text-xs text-slate-500 mt-0.5">Select a project to configure settings and styling.</p>
+            <h1 className="text-2xl font-bold text-slate-800">My Chatbot Projects</h1>
+            <p className="text-xs text-slate-500">Manage and configure your custom live chat assistants</p>
           </div>
           <button
-            onClick={handleCreateBot}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition-colors shadow-xs"
+            onClick={() => setShowModal(true)}
+            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-lg transition-colors shadow-xs"
           >
             + Create New Project
           </button>
         </div>
 
+        {/* Projects List Grid */}
         {loading ? (
-          <div className="text-center py-12 text-slate-400 text-sm">Loading projects...</div>
-        ) : bots.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-400 space-y-3">
-            <p className="text-sm">No chatbot projects found.</p>
-            <button
-              onClick={handleCreateBot}
-              className="text-xs text-indigo-600 font-semibold hover:underline"
-            >
-              Create your first chatbot project
-            </button>
+          <p className="text-xs text-slate-400">Loading projects...</p>
+        ) : projects.length === 0 ? (
+          <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center space-y-3">
+            <p className="text-sm font-semibold text-slate-600">No projects found</p>
+            <p className="text-xs text-slate-400">Click the button above to create your first chatbot project.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {bots.map((bot) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {projects.map((proj) => (
               <div
-                key={bot.botId}
-                onClick={() => router.push(`/dashboard/${bot.botId}`)}
-                className="group cursor-pointer bg-white p-6 rounded-2xl border border-slate-200 hover:border-indigo-500 hover:shadow-md transition-all duration-200 flex flex-col justify-between space-y-4"
+                key={proj.botId}
+                onClick={() => router.push(`/dashboard/${proj.botId}`)}
+                className="bg-white border border-slate-200 hover:border-indigo-500 p-5 rounded-2xl cursor-pointer transition-all shadow-xs hover:shadow-md space-y-2"
               >
-                <div>
-                  <div className="flex justify-between items-start">
-                    <h3 className="font-bold text-base text-slate-800 group-hover:text-indigo-600 transition-colors">
-                      {bot.botName}
-                    </h3>
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 flex-shrink-0" />
-                  </div>
-                  <p className="text-xs font-mono text-slate-400 mt-1">{bot.botId}</p>
-                  <p className="text-xs text-slate-500 mt-3 line-clamp-2">{bot.welcomeMessage}</p>
+                <div className="flex justify-between items-center">
+                  <h2 className="text-sm font-bold text-slate-800">{proj.botName}</h2>
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      proj.botActive ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'
+                    }`}
+                  >
+                    {proj.botActive ? 'Active' : 'Inactive'}
+                  </span>
                 </div>
-
-                <div className="pt-3 border-t border-slate-100 flex justify-between items-center text-xs font-semibold text-indigo-600 group-hover:translate-x-1 transition-transform">
-                  <span>Manage Bot</span>
-                  <span>→</span>
-                </div>
+                <p className="text-xs font-mono text-slate-400">ID: {proj.botId}</p>
               </div>
             ))}
           </div>
         )}
-      </main>
+
+        {/* Create Project Modal */}
+        {showModal && (
+          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex justify-center items-center p-4 z-50">
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4">
+              <h3 className="text-sm font-bold text-slate-800">Create New Project</h3>
+              <form onSubmit={handleCreateProject} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
+                    Project / Bot Name
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Customer Support Bot"
+                    value={newBotName}
+                    onChange={(e) => setNewBotName(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm outline-none focus:border-indigo-500"
+                    required
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowModal(false)}
+                    className="px-4 py-2 border border-slate-200 text-slate-600 font-semibold text-xs rounded-lg hover:bg-slate-50 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={creating}
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-lg transition-colors"
+                  >
+                    {creating ? 'Creating...' : 'Create Project'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+      </div>
     </div>
   );
 }
