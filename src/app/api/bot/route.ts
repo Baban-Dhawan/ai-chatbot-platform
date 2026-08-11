@@ -1,97 +1,83 @@
 import { NextRequest, NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
-import os from 'os';
 
-// Use /tmp directory on serverless environments like Vercel
-const DATA_DIR = path.join(os.tmpdir(), 'chatbot-data');
+let botDatabase: Record<string, any> = {};
 
-function ensureDataDirExists() {
-  try {
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-    }
-  } catch (err) {
-    console.error('Error creating data directory:', err);
-  }
-}
-
-function getBotFilePath(botId: string) {
-  return path.join(DATA_DIR, `${botId}.json`);
-}
-
-function readBotData(botId: string) {
-  try {
-    const filePath = getBotFilePath(botId);
-    if (fs.existsSync(filePath)) {
-      const content = fs.readFileSync(filePath, 'utf-8');
-      return JSON.parse(content);
-    }
-  } catch (e) {
-    console.error('Error reading bot file:', e);
-  }
-  return null;
-}
-
-function saveBotData(botId: string, data: any) {
-  try {
-    ensureDataDirExists();
-    const filePath = getBotFilePath(botId);
-    fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf-8');
-  } catch (e) {
-    console.error('Error saving bot file:', e);
-  }
+function isAuthorized(req: NextRequest) {
+  const authHeader = req.headers.get('Authorization');
+  return authHeader && authHeader.startsWith('Bearer ');
 }
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const botId = searchParams.get('botId');
 
-  if (!botId) {
-    return NextResponse.json({ error: 'Bot ID required' }, { status: 400 });
+  // Widget embeds fetch without auth headers
+  if (botId && !req.headers.get('Authorization')) {
+    const config = botDatabase[botId];
+
+    // Return active configuration fallback if Vercel serverless function memory was cleared
+    if (!config) {
+      return NextResponse.json({
+        botId,
+        botName: 'Chat Assistant',
+        welcomeMessage: 'Hello! How can I help you today?',
+        themeColor: '#4F46E5',
+        textColor: '#1E293B',
+        bgColor: '#FFFFFF',
+        position: 'bottom-right',
+        padding: '16',
+        iconPadding: '12',
+        botActive: true,
+      });
+    }
+
+    return NextResponse.json(config);
   }
 
-  const existingData = readBotData(botId);
+  if (!isAuthorized(req)) {
+    return NextResponse.json({ error: 'Unauthorized access' }, { status: 401 });
+  }
 
-  // Return stored config or fallback defaults
-  const config = existingData || {
-    botId,
-    botName: 'Chatbot Project',
-    welcomeMessage: 'Hello! How can I help you today?',
-    themeColor: '#4F46E5',
-    textColor: '#1E293B',
-    bgColor: '#FFFFFF',
-    position: 'bottom-right',
-    botActive: true,
-    aiEnabled: true,
-    aiProvider: 'gemini',
-    quickOptions: [
-      { label: 'What are your working hours?', answer: 'We are open Mon-Fri, 9 AM - 5 PM.' },
-      { label: 'Where are you located?', answer: 'Our main office is located downtown.' },
-    ],
-  };
+  if (botId) {
+    return NextResponse.json(botDatabase[botId] || {}, { status: 200 });
+  }
 
-  return NextResponse.json(config);
+  return NextResponse.json({ bots: Object.values(botDatabase) });
 }
 
 export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json();
-    let { botId } = body;
-
-    if (!botId) {
-      botId = `bot_${Date.now()}`;
-      body.botId = botId;
-    }
-
-    const currentConfig = readBotData(botId) || {};
-    const updatedConfig = { ...currentConfig, ...body };
-
-    saveBotData(botId, updatedConfig);
-
-    return NextResponse.json({ success: true, bot: updatedConfig });
-  } catch (err) {
-    console.error('POST /api/bot error:', err);
-    return NextResponse.json({ error: 'Failed to save configuration' }, { status: 500 });
+  if (!isAuthorized(req)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+
+  const body = await req.json();
+  let { botId } = body;
+
+  if (!botId) {
+    botId = `bot_${Date.now()}`;
+  }
+
+  botDatabase[botId] = {
+    ...botDatabase[botId],
+    ...body,
+    botId,
+  };
+
+  return NextResponse.json({ success: true, bot: botDatabase[botId] });
+}
+
+export async function DELETE(req: NextRequest) {
+  if (!isAuthorized(req)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const { searchParams } = new URL(req.url);
+  const botId = searchParams.get('botId');
+
+  if (botId && botDatabase[botId]) {
+    delete botDatabase[botId];
+    return NextResponse.json({ success: true });
+  }
+
+  return NextResponse.json({ error: 'Bot not found' }, { status: 404 });
 }
