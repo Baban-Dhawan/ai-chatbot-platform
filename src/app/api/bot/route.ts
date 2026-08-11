@@ -1,83 +1,129 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+import { supabase } from '@/lib/supabase';
 
-let botDatabase: Record<string, any> = {};
-
-function isAuthorized(req: NextRequest) {
-  const authHeader = req.headers.get('Authorization');
-  return authHeader && authHeader.startsWith('Bearer ');
+function corsHeaders() {
+  return {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  };
 }
 
-export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url);
-  const botId = searchParams.get('botId');
+export async function OPTIONS() {
+  return NextResponse.json({}, { headers: corsHeaders() });
+}
 
-  // Widget embeds fetch without auth headers
-  if (botId && !req.headers.get('Authorization')) {
-    const config = botDatabase[botId];
+// GET: Fetch bot configuration from Supabase DB
+export async function GET(req: Request) {
+  try {
+    const { searchParams } = new URL(req.url);
+    const botId = searchParams.get('botId');
 
-    // Return active configuration fallback if Vercel serverless function memory was cleared
-    if (!config) {
-      return NextResponse.json({
-        botId,
-        botName: 'Chat Assistant',
-        welcomeMessage: 'Hello! How can I help you today?',
-        themeColor: '#4F46E5',
-        textColor: '#1E293B',
-        bgColor: '#FFFFFF',
-        position: 'bottom-right',
-        padding: '16',
-        iconPadding: '12',
-        botActive: true,
-      });
+    if (!botId) {
+      return NextResponse.json({ error: 'Bot ID is required' }, { status: 400, headers: corsHeaders() });
     }
 
-    return NextResponse.json(config);
-  }
+    const { data, error } = await supabase
+      .from('bots')
+      .select('*')
+      .eq('id', botId)
+      .single();
 
-  if (!isAuthorized(req)) {
-    return NextResponse.json({ error: 'Unauthorized access' }, { status: 401 });
-  }
+    if (error || !data) {
+      return NextResponse.json({ error: 'Bot not found' }, { status: 404, headers: corsHeaders() });
+    }
 
-  if (botId) {
-    return NextResponse.json(botDatabase[botId] || {}, { status: 200 });
-  }
+    // Map database snake_case columns back to camelCase properties for frontend
+    const config = {
+      botId: data.id,
+      botName: data.bot_name,
+      welcomeMessage: data.welcome_message,
+      quickOptions: data.quick_options || [],
+      themeColor: data.theme_color,
+      textColor: data.text_color,
+      bgColor: data.bg_color,
+      position: data.position,
+      padding: data.padding,
+      iconPadding: data.icon_padding,
+      customCss: data.custom_css,
+      apiKey: data.api_key,
+      rateLimit: data.rate_limit,
+      sessionTimeout: data.session_timeout,
+      botActive: data.bot_active,
+      aiEnabled: data.ai_enabled,
+      aiProvider: data.ai_provider,
+    };
 
-  return NextResponse.json({ bots: Object.values(botDatabase) });
+    return NextResponse.json(config, { status: 200, headers: corsHeaders() });
+  } catch (err) {
+    return NextResponse.json({ error: 'Server error' }, { status: 500, headers: corsHeaders() });
+  }
 }
 
-export async function POST(req: NextRequest) {
-  if (!isAuthorized(req)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+// POST: Save or update bot configuration in Supabase DB
+export async function POST(req: Request) {
+  try {
+    const body = await req.json();
+    const {
+      botId,
+      botName,
+      welcomeMessage,
+      quickOptions,
+      themeColor,
+      textColor,
+      bgColor,
+      position,
+      padding,
+      iconPadding,
+      customCss,
+      apiKey,
+      rateLimit,
+      sessionTimeout,
+      botActive,
+      aiEnabled,
+      aiProvider,
+    } = body;
+
+    if (!botId) {
+      return NextResponse.json({ error: 'Bot ID is required' }, { status: 400, headers: corsHeaders() });
+    }
+
+    // Upsert (insert if missing, update if existing)
+    const { data, error } = await supabase
+      .from('bots')
+      .upsert(
+        {
+          id: botId,
+          bot_name: botName,
+          welcome_message: welcomeMessage,
+          quick_options: quickOptions,
+          theme_color: themeColor,
+          text_color: textColor,
+          bg_color: bgColor,
+          position: position,
+          padding: padding,
+          icon_padding: iconPadding,
+          custom_css: customCss,
+          api_key: apiKey,
+          rate_limit: rateLimit,
+          session_timeout: sessionTimeout,
+          bot_active: botActive,
+          ai_enabled: aiEnabled,
+          ai_provider: aiProvider,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'id' }
+      )
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Supabase save error:', error);
+      return NextResponse.json({ error: 'Failed to save configuration' }, { status: 500, headers: corsHeaders() });
+    }
+
+    return NextResponse.json({ success: true, bot: data }, { status: 200, headers: corsHeaders() });
+  } catch (err) {
+    return NextResponse.json({ error: 'Server error' }, { status: 500, headers: corsHeaders() });
   }
-
-  const body = await req.json();
-  let { botId } = body;
-
-  if (!botId) {
-    botId = `bot_${Date.now()}`;
-  }
-
-  botDatabase[botId] = {
-    ...botDatabase[botId],
-    ...body,
-    botId,
-  };
-
-  return NextResponse.json({ success: true, bot: botDatabase[botId] });
-}
-
-export async function DELETE(req: NextRequest) {
-  if (!isAuthorized(req)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  const { searchParams } = new URL(req.url);
-  const botId = searchParams.get('botId');
-
-  if (botId && botDatabase[botId]) {
-    delete botDatabase[botId];
-    return NextResponse.json({ success: true });
-  }
-
-  return NextResponse.json({ error: 'Bot not found' }, { status: 404 });
 }
