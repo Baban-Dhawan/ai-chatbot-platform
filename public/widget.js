@@ -134,9 +134,14 @@
             text-align: left;
           }
 
-          .ilf-option-btn:hover {
+          .ilf-option-btn:hover:not(:disabled) {
             background: ${themeColor};
             color: #ffffff;
+          }
+
+          .ilf-option-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
           }
 
           .ilf-input-field:disabled,
@@ -232,6 +237,13 @@
         triggerBtn.addEventListener('click', toggleChat);
         closeBtn.addEventListener('click', toggleChat);
 
+        // Helper function to unlock text field and send button
+        function enableInput() {
+          inputField.disabled = false;
+          sendBtn.disabled = false;
+          inputField.placeholder = 'Type a message...';
+        }
+
         // Quick Option click listener
         const optionButtons = container.querySelectorAll('.ilf-option-btn');
         optionButtons.forEach((btn) => {
@@ -245,15 +257,14 @@
             userMsg.textContent = label;
             messagesContainer.appendChild(userMsg);
 
-            // Hide options list after selection
-            const optBox = document.getElementById(`ilf-options-container-${botId}`);
-            if (optBox) optBox.style.display = 'none';
+            // ALWAYS unlock the chat input as soon as any option is selected
+            enableInput();
 
             if (answer === 'custom') {
-              // Enable the text input field & send button
-              inputField.disabled = false;
-              sendBtn.disabled = false;
-              inputField.placeholder = 'Type a message...';
+              // Hide the option box when "Something else" is picked
+              const optBox = document.getElementById(`ilf-options-container-${botId}`);
+              if (optBox) optBox.style.display = 'none';
+
               inputField.focus();
 
               setTimeout(() => {
@@ -264,7 +275,10 @@
                 messagesContainer.scrollTop = messagesContainer.scrollHeight;
               }, 300);
             } else {
-              // Standard preset option response
+              // Disable clicked button so user doesn't spam same option
+              btn.disabled = true;
+
+              // Append standard preset answer
               setTimeout(() => {
                 const botMsg = document.createElement('div');
                 botMsg.className = 'ilf-msg-bot';
@@ -283,6 +297,10 @@
 
           const text = inputField.value.trim();
           if (!text) return;
+
+          // Hide option set completely once user manually sends a custom text message
+          const optBox = document.getElementById(`ilf-options-container-${botId}`);
+          if (optBox) optBox.style.display = 'none';
 
           const userMsg = document.createElement('div');
           userMsg.className = 'ilf-msg-user';
