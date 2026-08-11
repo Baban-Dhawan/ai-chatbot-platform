@@ -1,12 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
+import os from 'os';
 
-// Local storage directory for persistence
-const DATA_DIR = path.join(process.cwd(), '.data');
+// Use /tmp directory on serverless environments like Vercel
+const DATA_DIR = path.join(os.tmpdir(), 'chatbot-data');
 
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+function ensureDataDirExists() {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+  } catch (err) {
+    console.error('Error creating data directory:', err);
+  }
 }
 
 function getBotFilePath(botId: string) {
@@ -14,21 +21,26 @@ function getBotFilePath(botId: string) {
 }
 
 function readBotData(botId: string) {
-  const filePath = getBotFilePath(botId);
-  if (fs.existsSync(filePath)) {
-    try {
+  try {
+    const filePath = getBotFilePath(botId);
+    if (fs.existsSync(filePath)) {
       const content = fs.readFileSync(filePath, 'utf-8');
       return JSON.parse(content);
-    } catch (e) {
-      console.error('Error reading bot file:', e);
     }
+  } catch (e) {
+    console.error('Error reading bot file:', e);
   }
   return null;
 }
 
 function saveBotData(botId: string, data: any) {
-  const filePath = getBotFilePath(botId);
-  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf-8');
+  try {
+    ensureDataDirExists();
+    const filePath = getBotFilePath(botId);
+    fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf-8');
+  } catch (e) {
+    console.error('Error saving bot file:', e);
+  }
 }
 
 export async function GET(req: NextRequest) {
@@ -41,7 +53,7 @@ export async function GET(req: NextRequest) {
 
   const existingData = readBotData(botId);
 
-  // Fallback defaults if file doesn't exist yet
+  // Return stored config or fallback defaults
   const config = existingData || {
     botId,
     botName: 'Chatbot Project',
@@ -55,8 +67,8 @@ export async function GET(req: NextRequest) {
     aiProvider: 'gemini',
     quickOptions: [
       { label: 'What are your working hours?', answer: 'We are open Mon-Fri, 9 AM - 5 PM.' },
-      { label: 'Where are you located?', answer: 'Our main office is located downtown.' }
-    ]
+      { label: 'Where are you located?', answer: 'Our main office is located downtown.' },
+    ],
   };
 
   return NextResponse.json(config);
@@ -72,7 +84,6 @@ export async function POST(req: NextRequest) {
       body.botId = botId;
     }
 
-    // Merge with existing data and save to JSON file
     const currentConfig = readBotData(botId) || {};
     const updatedConfig = { ...currentConfig, ...body };
 
@@ -80,6 +91,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, bot: updatedConfig });
   } catch (err) {
+    console.error('POST /api/bot error:', err);
     return NextResponse.json({ error: 'Failed to save configuration' }, { status: 500 });
   }
 }
