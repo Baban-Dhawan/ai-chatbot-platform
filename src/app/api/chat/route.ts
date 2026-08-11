@@ -1,89 +1,34 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
-export async function POST(req: Request) {
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+};
+
+export async function OPTIONS() {
+  return new NextResponse(null, { status: 204, headers: corsHeaders });
+}
+
+export async function POST(req: NextRequest) {
   try {
-    const { botId, message, apiKey, aiProvider } = await req.json();
+    const { message, botId } = await req.json();
 
     if (!message) {
-      return NextResponse.json({ error: 'Message is required' }, { status: 400 });
+      return NextResponse.json({ error: 'Message required' }, { status: 400, headers: corsHeaders });
     }
 
-    // Fallback if no API key is provided
-    if (!apiKey) {
-      return NextResponse.json({
-        reply: `[No API Key Configured]: You said "${message}". Please add an API Key in Advanced Settings.`
-      });
+    const cleanMessage = message.trim().toLowerCase();
+    const greetings = ['hi', 'hello', 'hey', 'hi there', 'hola'];
+
+    let reply = 'Hello! How can I assist you with ilFornino products?';
+
+    if (!greetings.some((g) => cleanMessage.startsWith(g))) {
+      reply = 'Thank you for reaching out! Claude AI will answer this query once Module 2 is active.';
     }
 
-    let aiReply = '';
-
-    // 1. GOOGLE GEMINI AI
-    if (aiProvider === 'gemini') {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: message }] }],
-          }),
-        }
-      );
-
-      const data = await response.json();
-      aiReply =
-        data?.candidates?.[0]?.content?.parts?.[0]?.text ||
-        'Sorry, I could not generate a response from Gemini.';
-    }
-
-    // 2. OPENAI (GPT-4o / GPT-3.5)
-    else if (aiProvider === 'openai') {
-      const response = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: 'gpt-4o-mini',
-          messages: [{ role: 'user', content: message }],
-        }),
-      });
-
-      const data = await response.json();
-      aiReply =
-        data?.choices?.[0]?.message?.content ||
-        'Sorry, I could not generate a response from OpenAI.';
-    }
-
-    // 3. ANTHROPIC CLAUDE AI
-    else if (aiProvider === 'claude') {
-      const response = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': apiKey,
-          'anthropic-version': '2023-06-01',
-        },
-        body: JSON.stringify({
-          model: 'claude-3-haiku-20240307',
-          max_tokens: 300,
-          messages: [{ role: 'user', content: message }],
-        }),
-      });
-
-      const data = await response.json();
-      aiReply =
-        data?.content?.[0]?.text ||
-        'Sorry, I could not generate a response from Claude.';
-    }
-
-    return NextResponse.json({ reply: aiReply });
+    return NextResponse.json({ reply }, { status: 200, headers: corsHeaders });
   } catch (error) {
-    console.error('AI Request Failed:', error);
-    return NextResponse.json(
-      { error: 'Failed to process AI request' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Server error' }, { status: 500, headers: corsHeaders });
   }
 }
