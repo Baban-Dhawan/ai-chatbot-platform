@@ -232,7 +232,7 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">System Prompt / Context Data</label>
                 <textarea
-                  rows={5}
+                  rows={20}
                   value={systemPrompt}
                   onChange={(e) => setSystemPrompt(e.target.value)}
                   placeholder="e.g. You are a support agent for ACME Corp. Free shipping applies on orders over $50..."
