@@ -225,7 +225,12 @@ export default function BotConfigPage() {
                 {/* Option Sets / Quick FAQs */}
                 <div className="p-4 border border-slate-200 rounded-xl space-y-4 bg-slate-50/50">
                   <div className="flex justify-between items-center">
-                    <label className="text-xs font-bold text-slate-800 uppercase">Option Sets / Quick FAQs</label>
+                    <div>
+                      <label className="text-xs font-bold text-slate-800 uppercase block">Option Sets / Quick FAQs</label>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Input and send button remain disabled until the user selects "Something else" or custom option.
+                      </p>
+                    </div>
                     <button
                       type="button"
                       onClick={handleAddQuickOption}
@@ -251,16 +256,16 @@ export default function BotConfigPage() {
                           <div>
                             <input
                               type="text"
-                              placeholder="Button Label (e.g. What are your hours?)"
+                              placeholder={idx === quickOptions.length - 1 ? "Option Label (e.g. Something else)" : "Button Label (e.g. What are your hours?)"}
                               value={opt.label}
                               onChange={(e) => handleQuickOptionChange(idx, 'label', e.target.value)}
-                              className="w-full px-2 py-1.5 border border-slate-200 rounded text-xs outline-none focus:border-indigo-500"
+                              className="w-full px-2 py-1.5 border border-slate-200 rounded text-xs outline-none focus:border-indigo-500 font-medium"
                             />
                           </div>
                           <div>
                             <textarea
                               rows={2}
-                              placeholder="Automated Answer (e.g. We are open Mon-Fri 9am to 5pm)"
+                              placeholder={idx === quickOptions.length - 1 ? "Automated Response (e.g. Please type your message below...)" : "Automated Answer (e.g. We are open Mon-Fri 9am to 5pm)"}
                               value={opt.answer}
                               onChange={(e) => handleQuickOptionChange(idx, 'answer', e.target.value)}
                               className="w-full px-2 py-1.5 border border-slate-200 rounded text-xs outline-none focus:border-indigo-500"
@@ -321,7 +326,6 @@ export default function BotConfigPage() {
                   </select>
                 </div>
 
-                {/* Restored Padding Sliders */}
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">
@@ -351,7 +355,6 @@ export default function BotConfigPage() {
                   </div>
                 </div>
 
-                {/* Restored Advanced Custom CSS */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 uppercase mb-1">Custom CSS Override</label>
                   <textarea
