@@ -1,6 +1,5 @@
 (function () {
   function initWidget() {
-    // 1. Locate the active script tag
     const scriptTag =
       document.querySelector('script[data-bot-id="bot_1786440523191"]') ||
       document.querySelector('script[data-bot-id]') ||
@@ -10,23 +9,16 @@
     const botId = scriptTag.getAttribute('data-bot-id');
     if (!botId) return;
 
-    // Get the hosting domain dynamically (https://ai-chatbot-platform-gilt.vercel.app)
-    const scriptSrc = new URL(scriptTag.src);
-    const baseUrl = scriptSrc.origin;
+    const baseUrl = new URL(scriptTag.src).origin;
 
-    // 2. Clear pre-existing instances to prevent duplicates
     const existingContainer = document.getElementById(`ilf-widget-container-${botId}`);
     if (existingContainer) existingContainer.remove();
 
     const existingStyle = document.getElementById(`ilf-custom-style-${botId}`);
     if (existingStyle) existingStyle.remove();
 
-    // 3. Fetch latest bot settings from your API
     fetch(`${baseUrl}/api/bot?botId=${botId}&t=${Date.now()}`)
-      .then((res) => {
-        if (!res.ok) throw new Error('Failed to fetch widget config');
-        return res.json();
-      })
+      .then((res) => res.json())
       .then((config) => {
         if (!config || config.botActive === false) return;
 
@@ -38,13 +30,13 @@
         const iconPadding = config.iconPadding ? `${config.iconPadding}px` : '12px';
         const customCss = config.customCss || '';
         const welcomeMessage = config.welcomeMessage || 'Hello! How can I help you?';
+        const quickOptions = config.quickOptions || [];
 
         let posStyles = 'bottom: 24px; right: 24px; flex-direction: column; align-items: flex-end;';
         if (position === 'bottom-left') posStyles = 'bottom: 24px; left: 24px; flex-direction: column; align-items: flex-start;';
         if (position === 'top-right') posStyles = 'top: 24px; right: 24px; flex-direction: column-reverse; align-items: flex-end;';
         if (position === 'top-left') posStyles = 'top: 24px; left: 24px; flex-direction: column-reverse; align-items: flex-start;';
 
-        // 4. Inject Styles
         const styleElement = document.createElement('style');
         styleElement.id = `ilf-custom-style-${botId}`;
         styleElement.innerHTML = `
@@ -68,14 +60,9 @@
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
-            transition: transform 0.2s ease-in-out !important;
             width: 48px;
             height: 48px;
             flex-shrink: 0;
-          }
-
-          .ilf-trigger-btn:hover {
-            transform: scale(1.08);
           }
 
           .ilf-chat-window {
@@ -132,11 +119,42 @@
             font-size: 13px;
           }
 
+          .ilf-option-btn {
+            background: #ffffff;
+            border: 1px solid ${themeColor};
+            color: ${themeColor};
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+          }
+
+          .ilf-option-btn:hover {
+            background: ${themeColor};
+            color: #ffffff;
+          }
+
           ${customCss}
         `;
         document.head.appendChild(styleElement);
 
-        // 5. Build Widget DOM
+        // Build HTML Quick Options List
+        let optionsMarkup = '';
+        if (quickOptions.length > 0) {
+          optionsMarkup = `
+            <div id="ilf-options-container-${botId}" style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px;">
+              ${quickOptions
+                .map(
+                  (opt, i) =>
+                    `<button class="ilf-option-btn" data-answer="${opt.answer}">${opt.label}</button>`
+                )
+                .join('')}
+            </div>
+          `;
+        }
+
         const container = document.createElement('div');
         container.id = `ilf-widget-container-${botId}`;
         container.className = 'ilf-widget-wrapper';
@@ -148,9 +166,8 @@
               <button id="ilf-close-${botId}" style="background:none;border:none;color:#fff;cursor:pointer;font-size:16px;">✕</button>
             </div>
             <div style="flex: 1; padding: 12px; overflow-y: auto;" id="ilf-messages-${botId}">
-              <div class="ilf-msg-bot">
-                ${welcomeMessage}
-              </div>
+              <div class="ilf-msg-bot">${welcomeMessage}</div>
+              ${optionsMarkup}
             </div>
             <div style="padding: 10px; border-top: 1px solid rgba(0,0,0,0.08); display: flex; gap: 6px; background: #fff;">
               <input type="text" id="ilf-input-${botId}" placeholder="Type a message..." style="flex:1; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; outline: none; font-size: 13px; color: #333;" />
@@ -159,7 +176,7 @@
           </div>
 
           <button id="ilf-trigger-${botId}" class="ilf-trigger-btn" title="Open Chat">
-            <svg id="ilf-icon-chat-${botId}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg id="ilf-icon-chat-${botId}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
             </svg>
             <span id="ilf-icon-close-${botId}" style="display:none; color:#ffffff; font-size:20px; font-weight:bold;">✕</span>
@@ -168,7 +185,7 @@
 
         document.body.appendChild(container);
 
-        // 6. Bind Events
+        // Bind Events
         const chatBox = document.getElementById(`ilf-chat-box-${botId}`);
         const triggerBtn = document.getElementById(`ilf-trigger-${botId}`);
         const closeBtn = document.getElementById(`ilf-close-${botId}`);
@@ -187,6 +204,34 @@
         triggerBtn.addEventListener('click', toggleChat);
         closeBtn.addEventListener('click', toggleChat);
 
+        // Quick Option click listener
+        const optionButtons = container.querySelectorAll('.ilf-option-btn');
+        optionButtons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const label = btn.textContent;
+            const answer = btn.getAttribute('data-answer');
+
+            // Append user choice
+            const userMsg = document.createElement('div');
+            userMsg.className = 'ilf-msg-user';
+            userMsg.textContent = label;
+            messagesContainer.appendChild(userMsg);
+
+            // Hide options after selection
+            const optBox = document.getElementById(`ilf-options-container-${botId}`);
+            if (optBox) optBox.style.display = 'none';
+
+            // Append answer
+            setTimeout(() => {
+              const botMsg = document.createElement('div');
+              botMsg.className = 'ilf-msg-bot';
+              botMsg.textContent = answer;
+              messagesContainer.appendChild(botMsg);
+              messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }, 300);
+          });
+        });
+
         function sendMessage() {
           const text = inputField.value.trim();
           if (!text) return;
@@ -202,10 +247,12 @@
           setTimeout(() => {
             const botMsg = document.createElement('div');
             botMsg.className = 'ilf-msg-bot';
-            botMsg.textContent = `Thanks for your message! You said: "${text}"`;
+            botMsg.textContent = config.aiEnabled 
+              ? `[${(config.aiProvider || 'AI').toUpperCase()} AI Response]: I received "${text}"`
+              : `Thanks! You said: "${text}"`;
             messagesContainer.appendChild(botMsg);
             messagesContainer.scrollTop = messagesContainer.scrollHeight;
-          }, 600);
+          }, 500);
         }
 
         sendBtn.addEventListener('click', sendMessage);
@@ -215,8 +262,7 @@
             sendMessage();
           }
         });
-      })
-      .catch((err) => console.error('Chatbot Embed Error:', err));
+      });
   }
 
   if (document.readyState === 'loading') {
