@@ -1,6 +1,31 @@
 import { NextRequest, NextResponse } from 'next/server';
+import fs from 'fs';
+import path from 'path';
 
-let botDatabase: Record<string, any> = {};
+// Path to store bot configurations persistently on disk
+const DATA_FILE = path.join(process.cwd(), 'bots-data.json');
+
+// Helper to read bots from JSON file
+function readBotsFromFile(): Record<string, any> {
+  try {
+    if (fs.existsSync(DATA_FILE)) {
+      const data = fs.readFileSync(DATA_FILE, 'utf8');
+      return JSON.parse(data);
+    }
+  } catch (error) {
+    console.error('Error reading bot file:', error);
+  }
+  return {};
+}
+
+// Helper to write bots to JSON file
+function saveBotsToFile(bots: Record<string, any>) {
+  try {
+    fs.writeFileSync(DATA_FILE, JSON.stringify(bots, null, 2), 'utf8');
+  } catch (error) {
+    console.error('Error writing bot file:', error);
+  }
+}
 
 function isAuthorized(req: NextRequest) {
   const authHeader = req.headers.get('Authorization');
@@ -11,11 +36,13 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const botId = searchParams.get('botId');
 
+  const botDatabase = readBotsFromFile();
+
   // Widget embeds fetch without auth headers
   if (botId && !req.headers.get('Authorization')) {
     const config = botDatabase[botId];
 
-    // Return active configuration fallback if Vercel serverless function memory was cleared
+    // Fallback if bot isn't saved yet
     if (!config) {
       return NextResponse.json({
         botId,
@@ -25,9 +52,10 @@ export async function GET(req: NextRequest) {
         textColor: '#1E293B',
         bgColor: '#FFFFFF',
         position: 'bottom-right',
-        padding: '16',
-        iconPadding: '12',
         botActive: true,
+        aiEnabled: true,
+        aiProvider: 'gemini',
+        quickOptions: [],
       });
     }
 
@@ -57,11 +85,16 @@ export async function POST(req: NextRequest) {
     botId = `bot_${Date.now()}`;
   }
 
+  const botDatabase = readBotsFromFile();
+
   botDatabase[botId] = {
     ...botDatabase[botId],
     ...body,
     botId,
   };
+
+  // Save changes to disk
+  saveBotsToFile(botDatabase);
 
   return NextResponse.json({ success: true, bot: botDatabase[botId] });
 }
@@ -74,8 +107,11 @@ export async function DELETE(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const botId = searchParams.get('botId');
 
+  const botDatabase = readBotsFromFile();
+
   if (botId && botDatabase[botId]) {
     delete botDatabase[botId];
+    saveBotsToFile(botDatabase);
     return NextResponse.json({ success: true });
   }
 
