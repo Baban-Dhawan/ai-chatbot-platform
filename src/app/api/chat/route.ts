@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
+import { GoogleGenAI } from '@google/genai'; // Official SDK
 
 function corsHeaders() {
   return {
@@ -21,7 +22,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Bot ID and message are required' }, { status: 400, headers: corsHeaders() });
     }
 
-    // 1. Fetch Bot Configuration from Supabase
     const { data: bot, error } = await supabase
       .from('bots')
       .select('*')
@@ -40,7 +40,7 @@ export async function POST(req: Request) {
 
     const apiKey = bot.api_key;
     const provider = bot.ai_provider || 'gemini';
-    
+
     const defaultPrompt = `You are the official AI Customer Support Assistant for ilFornino (https://www.ilfornino.com/).
 STRICT GUARDRAILS:
 1. ONLY answer questions related to ilFornino products, wood-fired pizza ovens, pizza accessories, outdoor kitchens, shipping, and recipes.
@@ -48,41 +48,24 @@ STRICT GUARDRAILS:
 3. Do not recommend competitors or discuss unrelated general topics.`;
 
     const systemPrompt = bot.system_prompt || defaultPrompt;
-
     let aiReply = '';
 
-    // 2. GOOGLE GEMINI AI
+    // 2. GOOGLE GEMINI (USING OFFICIAL SDK)
     if (provider === 'gemini') {
-      const response = await fetch(
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': apiKey,
+      try {
+        const ai = new GoogleGenAI({ apiKey: apiKey });
+        const response = await ai.models.generateContent({
+          model: 'gemini-2.5-flash',
+          contents: message,
+          config: {
+            systemInstruction: systemPrompt,
           },
-          body: JSON.stringify({
-            system_instruction: {
-              parts: [{ text: systemPrompt }]
-            },
-            contents: [
-              {
-                parts: [{ text: message }]
-              }
-            ]
-          }),
-        }
-      );
+        });
 
-      const data = await response.json();
-
-      if (!response.ok || data.error) {
-        console.error('Gemini API Error Detail:', data.error);
-        aiReply = `Gemini API Error: ${data?.error?.message || 'Failed to authenticate with Google AI'}`;
-      } else {
-        aiReply =
-          data?.candidates?.[0]?.content?.parts?.[0]?.text ||
-          'Sorry, Gemini could not process your request.';
+        aiReply = response.text || 'Sorry, Gemini could not process your request.';
+      } catch (geminiError: any) {
+        console.error('Gemini SDK Error:', geminiError);
+        aiReply = `Gemini API Error: ${geminiError.message || 'Error communicating with Gemini'}`;
       }
     }
 
