@@ -54,7 +54,7 @@ STRICT GUARDRAILS:
     if (provider === 'gemini') {
       try {
         const ai = new GoogleGenAI({ apiKey: apiKey });
-        
+
         const response = await ai.models.generateContent({
           model: 'gemini-3.6-flash',
           contents: message,
@@ -74,33 +74,30 @@ STRICT GUARDRAILS:
     else if (provider === 'claude') {
       try {
         const response = await fetch('https://api.anthropic.com/v1/messages', {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json',
-    'x-api-key': apiKey,
-    'anthropic-version': '2023-06-01',
-  },
-  body: JSON.stringify({
-    model: 'claude-sonnet-5',
-    max_tokens: 1024,
-    system: systemPrompt,
-    messages: [
-      { role: 'user', content: message }
-    ],
-  }),
-});
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': apiKey,
+            'anthropic-version': '2023-06-01',
+          },
+          body: JSON.stringify({
+            model: 'claude-sonnet-5',
+            max_tokens: 1024,
+            system: systemPrompt,
+            messages: [
+              { role: 'user', content: message }
+            ],
+          }),
+        });
 
-const data = await response.json();
-console.log('Claude raw response:', JSON.stringify(data, null, 2)); // TEMP: see exactly what came back
+        const data = await response.json();
 
-if (!response.ok || data.error) {
-  console.error('Claude API Error:', data.error);
-  aiReply = `Claude API Error: ${data?.error?.message || 'Failed to connect to Anthropic'}`;
-} else if (data?.content?.[0]?.text) {
-  aiReply = data.content[0].text;
-} else {
-  aiReply = `Unexpected response shape: ${JSON.stringify(data)}`; // TEMP: surface what's missing
-}
+        if (!response.ok || data.error) {
+          console.error('Claude API Error:', data.error);
+          aiReply = `Claude API Error: ${data?.error?.message || 'Failed to connect to Anthropic'}`;
+        } else {
+          aiReply = data?.content?.[0]?.text || 'Sorry, Claude could not process your request.';
+        }
       } catch (claudeErr: any) {
         console.error('Claude Fetch Exception:', claudeErr);
         aiReply = `Claude Connection Error: ${claudeErr.message}`;
