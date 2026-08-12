@@ -54,30 +54,35 @@ STRICT GUARDRAILS:
     // 2. GOOGLE GEMINI AI
     if (provider === 'gemini') {
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
           body: JSON.stringify({
+            system_instruction: {
+              parts: [{ text: systemPrompt }]
+            },
             contents: [
               {
-                role: 'user',
-                parts: [
-                  { text: `${systemPrompt}\n\nUser Question: ${message}` }
-                ]
+                parts: [{ text: message }]
               }
-            ],
+            ]
           }),
         }
       );
 
       const data = await response.json();
 
-      if (data.error) {
-        console.error('Gemini API Error:', data.error);
-        aiReply = `Gemini API Error: ${data.error.message || 'Check your API configuration.'}`;
+      if (!response.ok || data.error) {
+        console.error('Gemini API Error Detail:', data.error);
+        aiReply = `Gemini API Error: ${data?.error?.message || 'Failed to authenticate with Google AI'}`;
       } else {
-        aiReply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Sorry, Gemini could not process your request.';
+        aiReply =
+          data?.candidates?.[0]?.content?.parts?.[0]?.text ||
+          'Sorry, Gemini could not process your request.';
       }
     }
 
