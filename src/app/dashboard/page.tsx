@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { Trash2, Plus, Bot, Loader2 } from 'lucide-react';
 
 interface Project {
   botId: string;
@@ -17,7 +18,10 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [newBotName, setNewBotName] = useState('');
-  const [showModal, setShowModal] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  
+  // Custom Delete Modal State
+  const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Fetch list of existing projects
@@ -42,18 +46,21 @@ export default function DashboardPage() {
   // Handle new project creation
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!newBotName.trim()) return;
     setCreating(true);
 
     try {
       const res = await fetch('/api/projects', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ botName: newBotName.trim() || 'New Chatbot' }),
+        body: JSON.stringify({ botName: newBotName.trim() }),
       });
 
       const data = await res.json();
 
       if (res.ok && data.botId) {
+        setShowCreateModal(false);
+        setNewBotName('');
         // Redirect directly to the newly created bot's config page
         router.push(`/dashboard/${data.botId}`);
       } else {
@@ -67,14 +74,10 @@ export default function DashboardPage() {
     }
   };
 
-  // Handle project deletion
-  const handleDeleteProject = async (e: React.MouseEvent, botId: string, botName: string) => {
-    e.stopPropagation(); // prevent the card's onClick (navigation) from firing
-
-    const confirmed = window.confirm(
-      `Delete "${botName}"? This action cannot be undone.`
-    );
-    if (!confirmed) return;
+  // Handle project deletion execution
+  const confirmDeleteProject = async () => {
+    if (!projectToDelete) return;
+    const botId = projectToDelete.botId;
 
     setDeletingId(botId);
 
@@ -87,6 +90,7 @@ export default function DashboardPage() {
 
       if (res.ok) {
         setProjects((prev) => prev.filter((p) => p.botId !== botId));
+        setProjectToDelete(null);
       } else {
         alert(data.error || 'Failed to delete project');
       }
@@ -99,29 +103,36 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 p-8">
+    <div className="min-h-screen bg-slate-50 text-slate-900 p-6 md:p-8">
       <div className="max-w-5xl mx-auto space-y-6">
         
         {/* Header Section */}
-        <div className="flex justify-between items-center border-b border-slate-200 pb-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
           <div>
-            <h1 className="text-2xl font-bold text-slate-800">My Chatbot Projects</h1>
-            <p className="text-xs text-slate-500">Manage and configure your custom live chat assistants</p>
+            <h1 className="text-2xl font-bold text-slate-900">My Chatbot Projects</h1>
+            <p className="text-xs text-slate-500 mt-0.5">Manage and configure your custom live chat assistants</p>
           </div>
           <button
-            onClick={() => setShowModal(true)}
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-lg transition-colors shadow-xs"
+            onClick={() => setShowCreateModal(true)}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-lg transition-colors shadow-xs cursor-pointer"
           >
-            + Create New Project
+            <Plus className="w-4 h-4" />
+            Create New Project
           </button>
         </div>
 
         {/* Projects List Grid */}
         {loading ? (
-          <p className="text-xs text-slate-400">Loading projects...</p>
+          <div className="flex items-center gap-2 text-xs text-slate-400 py-8">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            Loading projects...
+          </div>
         ) : projects.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center space-y-3">
-            <p className="text-sm font-semibold text-slate-600">No projects found</p>
+            <div className="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center mx-auto">
+              <Bot className="w-5 h-5" />
+            </div>
+            <p className="text-sm font-semibold text-slate-700">No projects found</p>
             <p className="text-xs text-slate-400">Click the button above to create your first chatbot project.</p>
           </div>
         ) : (
@@ -130,52 +141,46 @@ export default function DashboardPage() {
               <div
                 key={proj.botId}
                 onClick={() => router.push(`/dashboard/${proj.botId}`)}
-                className="relative bg-white border border-slate-200 hover:border-indigo-500 p-5 rounded-2xl cursor-pointer transition-all shadow-xs hover:shadow-md space-y-2"
+                className="group relative bg-white border border-slate-200 hover:border-indigo-400 p-5 rounded-2xl cursor-pointer transition-all shadow-xs hover:shadow-md flex flex-col justify-between"
               >
-                <div className="flex justify-between items-center">
-                  <h2 className="text-sm font-bold text-slate-800 pr-6">{proj.botName}</h2>
-                  <span
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                      proj.botActive ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'
-                    }`}
-                  >
-                    {proj.botActive ? 'Active' : 'Inactive'}
-                  </span>
-                </div>
-                <p className="text-xs font-mono text-slate-400">ID: {proj.botId}</p>
+                {/* Top Row: Name, Status & Delete Button */}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-1 min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-sm font-bold text-slate-800 truncate group-hover:text-indigo-600 transition-colors">
+                        {proj.botName}
+                      </h2>
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                          proj.botActive ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'
+                        }`}
+                      >
+                        {proj.botActive ? 'Active' : 'Inactive'}
+                      </span>
+                    </div>
+                    <p className="text-xs font-mono text-slate-400 truncate">ID: {proj.botId}</p>
+                  </div>
 
-                {/* Delete button */}
-                <button
-                  onClick={(e) => handleDeleteProject(e, proj.botId, proj.botName)}
-                  disabled={deletingId === proj.botId}
-                  title="Delete project"
-                  aria-label={`Delete ${proj.botName}`}
-                  className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-300 hover:text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {deletingId === proj.botId ? (
-                    <span className="text-[10px] font-semibold px-1">...</span>
-                  ) : (
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      viewBox="0 0 20 20"
-                      fill="currentColor"
-                      className="w-4 h-4"
-                    >
-                      <path
-                        fillRule="evenodd"
-                        d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
-                  )}
-                </button>
+                  {/* Isolated Delete Button */}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation(); // Prevents navigating to config page
+                      setProjectToDelete(proj);
+                    }}
+                    title="Delete project"
+                    className="z-10 p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer shrink-0"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
         )}
 
         {/* Create Project Modal */}
-        {showModal && (
+        {showCreateModal && (
           <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex justify-center items-center p-4 z-50">
             <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4">
               <h3 className="text-sm font-bold text-slate-800">Create New Project</h3>
@@ -189,27 +194,67 @@ export default function DashboardPage() {
                     placeholder="e.g. Customer Support Bot"
                     value={newBotName}
                     onChange={(e) => setNewBotName(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm outline-none focus:border-indigo-500"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-none focus:border-indigo-500"
                     required
+                    autoFocus
                   />
                 </div>
                 <div className="flex justify-end gap-2 pt-2">
                   <button
                     type="button"
-                    onClick={() => setShowModal(false)}
-                    className="px-4 py-2 border border-slate-200 text-slate-600 font-semibold text-xs rounded-lg hover:bg-slate-50 transition-colors"
+                    onClick={() => setShowCreateModal(false)}
+                    className="px-4 py-2 border border-slate-200 text-slate-600 font-semibold text-xs rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={creating}
-                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-lg transition-colors"
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer disabled:opacity-50"
                   >
                     {creating ? 'Creating...' : 'Create Project'}
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+
+        {/* Custom Confirmation Delete Modal */}
+        {projectToDelete && (
+          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex justify-center items-center p-4 z-50">
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-6 space-y-4">
+              <div className="space-y-1">
+                <h3 className="text-sm font-bold text-slate-900">Delete Project?</h3>
+                <p className="text-xs text-slate-500">
+                  Are you sure you want to delete <span className="font-semibold text-slate-800">"{projectToDelete.botName}"</span>? This action cannot be undone.
+                </p>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setProjectToDelete(null)}
+                  disabled={deletingId === projectToDelete.botId}
+                  className="px-4 py-2 border border-slate-200 text-slate-600 font-semibold text-xs rounded-lg hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmDeleteProject}
+                  disabled={deletingId === projectToDelete.botId}
+                  className="flex items-center gap-1.5 px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {deletingId === projectToDelete.botId ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      Deleting...
+                    </>
+                  ) : (
+                    'Delete'
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         )}
