@@ -72,30 +72,43 @@ STRICT GUARDRAILS:
       }
     }
 
-    // 3. OPENAI GPT-4o MINI
-    else if (provider === 'openai') {
-      const response = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: 'gpt-4o-mini',
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: message }
-          ],
-        }),
-      });
+    // 3. ANTHROPIC CLAUDE
+    else if (provider === 'claude') {
+      try {
+        const response = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': apiKey,
+            'anthropic-version': '2023-06-01',
+          },
+          body: JSON.stringify({
+            model: 'claude-3-5-sonnet-20241022', // or 'claude-3-haiku-20240307'
+            max_tokens: 1024,
+            system: systemPrompt,
+            messages: [
+              { role: 'user', content: message }
+            ],
+          }),
+        });
 
-      const data = await response.json();
-      aiReply = data?.choices?.[0]?.message?.content || 'Sorry, OpenAI could not process your request.';
+        const data = await response.json();
+
+        if (!response.ok || data.error) {
+          console.error('Claude API Error:', data.error);
+          aiReply = `Claude API Error: ${data?.error?.message || 'Failed to connect to Anthropic'}`;
+        } else {
+          aiReply = data?.content?.[0]?.text || 'Sorry, Claude could not process your request.';
+        }
+      } catch (claudeErr: any) {
+        console.error('Claude Fetch Exception:', claudeErr);
+        aiReply = `Claude Connection Error: ${claudeErr.message}`;
+      }
     }
 
     // 4. ANTHROPIC CLAUDE
-    else if (provider === 'claude') {
-      const response = await fetch('https://api.anthropic.com/v1/messages', {
+    else if (provider === 'openai') {
+      const response = await fetch('https://openai/v1/messages', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
