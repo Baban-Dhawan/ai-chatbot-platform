@@ -72,7 +72,7 @@ STRICT GUARDRAILS:
       }
     }
 
-    // 3. ANTHROPIC CLAUDE
+    // ANTHROPIC CLAUDE
     else if (provider === 'claude') {
       try {
         const response = await fetch('https://api.anthropic.com/v1/messages', {
@@ -83,7 +83,7 @@ STRICT GUARDRAILS:
             'anthropic-version': '2023-06-01',
           },
           body: JSON.stringify({
-            model: 'claude-3-5-sonnet-20241022', // or 'claude-3-haiku-20240307'
+            model: 'claude-sonnet-3-7', // Active, fast, and balanced model string
             max_tokens: 1024,
             system: systemPrompt,
             messages: [
@@ -106,7 +106,7 @@ STRICT GUARDRAILS:
       }
     }
 
-    // 4. ANTHROPIC CLAUDE
+    // 4. oprnai CLAUDE
     else if (provider === 'openai') {
       const response = await fetch('https://openai/v1/messages', {
         method: 'POST',
