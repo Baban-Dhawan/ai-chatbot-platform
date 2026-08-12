@@ -51,14 +51,14 @@ STRICT GUARDRAILS:
     let aiReply = '';
 
     // 2. GOOGLE GEMINI (USING OFFICIAL SDK)
-   // GOOGLE GEMINI AI
+// GOOGLE GEMINI AI
     if (provider === 'gemini') {
       try {
         const ai = new GoogleGenAI({ apiKey: apiKey });
         
-        // Use gemini-1.5-flash - the standard stable model
+        // Active model supported on standard generateContent
         const response = await ai.models.generateContent({
-          model: 'gemini-1.5-flash',
+          model: 'gemini-3.6-flash',
           contents: message,
           config: {
             systemInstruction: systemPrompt,
