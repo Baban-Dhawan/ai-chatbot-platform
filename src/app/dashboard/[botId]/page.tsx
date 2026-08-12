@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, use } from 'react';
 import Link from 'next/link';
-import ApiKeyInput from '@/components/ApiKeyInput';
+import { Eye, EyeOff, Copy, Check } from 'lucide-react';
 
 interface QuickOption {
   label: string;
@@ -39,6 +39,28 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState('');
   const [copied, setCopied] = useState(false);
+
+  // API Key Reveal & Copy State
+  const [keyRevealed, setKeyRevealed] = useState(false);
+  const [keyCopied, setKeyCopied] = useState(false);
+
+  // Helper function to mask API Key when hidden
+  const getMaskedKey = (key: string) => {
+    if (!key) return '';
+    if (key.length <= 8) return '•'.repeat(key.length);
+    return `${key.slice(0, 4)}${'•'.repeat(16)}${key.slice(-4)}`;
+  };
+
+  const handleCopyApiKey = async () => {
+    if (!apiKey) return;
+    try {
+      await navigator.clipboard.writeText(apiKey);
+      setKeyCopied(true);
+      setTimeout(() => setKeyCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy key:', err);
+    }
+  };
 
   // 1. Load Bot Data from Supabase
   useEffect(() => {
@@ -212,9 +234,64 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
                     </select>
                   </div>
 
+                  {/* API Key Input with Dynamic Reveal/Copy Button */}
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">API Key</label>
-                    <ApiKeyInput apiKey={apiKey} label="Secret API Key" />
+                    <div className="relative flex items-center">
+                      <input
+                        type="text"
+                        placeholder={`Enter your ${aiProvider.toUpperCase()} API Key`}
+                        value={keyRevealed ? apiKey : getMaskedKey(apiKey)}
+                        onChange={(e) => setApiKey(e.target.value)}
+                        className="w-full px-3 py-2 pr-28 border border-slate-200 rounded-lg text-xs outline-none focus:border-indigo-500 font-mono"
+                      />
+
+                      <div className="absolute right-1.5 flex items-center gap-1">
+                        {/* Hide button if revealed */}
+                        {keyRevealed && (
+                          <button
+                            type="button"
+                            onClick={() => setKeyRevealed(false)}
+                            className="p-1 text-slate-400 hover:text-slate-600 transition-colors"
+                            title="Hide key"
+                          >
+                            <EyeOff className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+
+                        {/* Button switches from Reveal -> Copy */}
+                        {!keyRevealed ? (
+                          <button
+                            type="button"
+                            onClick={() => setKeyRevealed(true)}
+                            className="flex items-center gap-1 px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 font-semibold text-[11px] rounded-md transition-colors cursor-pointer"
+                          >
+                            <Eye className="w-3 h-3" />
+                            Reveal
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={handleCopyApiKey}
+                            className={`flex items-center gap-1 px-2.5 py-1 text-white font-semibold text-[11px] rounded-md transition-colors cursor-pointer ${
+                              keyCopied ? 'bg-emerald-600' : 'bg-indigo-600 hover:bg-indigo-700'
+                            }`}
+                          >
+                            {keyCopied ? (
+                              <>
+                                <Check className="w-3 h-3" />
+                                Copied!
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3 h-3" />
+                                Copy
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
