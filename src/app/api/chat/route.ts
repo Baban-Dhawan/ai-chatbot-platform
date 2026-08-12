@@ -54,7 +54,7 @@ STRICT GUARDRAILS:
     // 2. GOOGLE GEMINI AI
     if (provider === 'gemini') {
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -73,15 +73,14 @@ STRICT GUARDRAILS:
       );
 
       const data = await response.json();
-      
-      // Fallback if gemini-2.5-flash returns error (e.g., endpoint version mismatch)
+
       if (data.error) {
         console.error('Gemini API Error:', data.error);
-        aiReply = `Gemini API Error: ${data.error.message || 'Check your API Key.'}`;
+        aiReply = `Gemini API Error: ${data.error.message || 'Check your configuration.'}`;
       } else {
         aiReply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Sorry, Gemini could not process your request.';
       }
-    }
+    } 
 
     // 3. OPENAI GPT-4o MINI
     else if (provider === 'openai') {
