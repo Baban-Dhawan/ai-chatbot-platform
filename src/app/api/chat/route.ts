@@ -52,35 +52,35 @@ STRICT GUARDRAILS:
     let aiReply = '';
 
     // 2. GOOGLE GEMINI AI
-    if (provider === 'gemini') {
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: {
-              parts: [{ text: systemPrompt }]
-            },
-            contents: [
-              {
-                role: 'user',
-                parts: [{ text: message }]
-              }
-            ],
-          }),
-        }
-      );
+if (provider === 'gemini') {
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: systemPrompt }]
+        },
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: message }]
+          }
+        ],
+      }),
+    }
+  );
 
-      const data = await response.json();
+  const data = await response.json();
 
-      if (data.error) {
-        console.error('Gemini API Error:', data.error);
-        aiReply = `Gemini API Error: ${data.error.message || 'Check your configuration.'}`;
-      } else {
-        aiReply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Sorry, Gemini could not process your request.';
-      }
-    } 
+  if (data.error) {
+    console.error('Gemini API Error:', data.error);
+    aiReply = `Gemini API Error: ${data.error.message || 'Check your configuration.'}`;
+  } else {
+    aiReply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Sorry, Gemini could not process your request.';
+  }
+}
 
     // 3. OPENAI GPT-4o MINI
     else if (provider === 'openai') {
