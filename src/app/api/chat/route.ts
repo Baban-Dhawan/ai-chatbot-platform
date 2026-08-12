@@ -39,7 +39,7 @@ export async function POST(req: Request) {
     }
 
     const apiKey = bot.api_key;
-    const provider = bot.ai_provider || 'gemini';
+    const provider = (bot.ai_provider || 'gemini').toLowerCase();
 
     const defaultPrompt = `You are the official AI Customer Support Assistant for ilFornino (https://www.ilfornino.com/).
 STRICT GUARDRAILS:
@@ -50,13 +50,11 @@ STRICT GUARDRAILS:
     const systemPrompt = bot.system_prompt || defaultPrompt;
     let aiReply = '';
 
-    // 2. GOOGLE GEMINI (USING OFFICIAL SDK)
-// GOOGLE GEMINI AI
+    // 1. GOOGLE GEMINI AI (WORKING)
     if (provider === 'gemini') {
       try {
         const ai = new GoogleGenAI({ apiKey: apiKey });
         
-        // Active model supported on standard generateContent
         const response = await ai.models.generateContent({
           model: 'gemini-3.6-flash',
           contents: message,
@@ -72,62 +70,73 @@ STRICT GUARDRAILS:
       }
     }
 
-    // ANTHROPIC CLAUDE
+    // 2. ANTHROPIC CLAUDE (WORKING)
     else if (provider === 'claude') {
       try {
         const response = await fetch('https://api.anthropic.com/v1/messages', {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json',
-    'x-api-key': apiKey,
-    'anthropic-version': '2023-06-01',
-  },
-  body: JSON.stringify({
-    model: 'claude-sonnet-5',
-    max_tokens: 1024,
-    system: systemPrompt,
-    messages: [
-      { role: 'user', content: message }
-    ],
-  }),
-});
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': apiKey,
+            'anthropic-version': '2023-06-01',
+          },
+          body: JSON.stringify({
+            model: 'claude-sonnet-5',
+            max_tokens: 1024,
+            system: systemPrompt,
+            messages: [
+              { role: 'user', content: message }
+            ],
+          }),
+        });
 
-const data = await response.json();
-console.log('Claude raw response:', JSON.stringify(data, null, 2)); // TEMP: see exactly what came back
+        const data = await response.json();
 
-if (!response.ok || data.error) {
-  console.error('Claude API Error:', data.error);
-  aiReply = `Claude API Error: ${data?.error?.message || 'Failed to connect to Anthropic'}`;
-} else if (data?.content?.[0]?.text) {
-  aiReply = data.content[0].text;
-} else {
-  aiReply = `Unexpected response shape: ${JSON.stringify(data)}`; // TEMP: surface what's missing
-}
+        if (!response.ok || data.error) {
+          console.error('Claude API Error:', data.error);
+          aiReply = `Claude API Error: ${data?.error?.message || 'Failed to connect to Anthropic'}`;
+        } else if (data?.content?.[0]?.text) {
+          aiReply = data.content[0].text;
+        } else {
+          aiReply = `Unexpected response shape: ${JSON.stringify(data)}`;
+        }
       } catch (claudeErr: any) {
         console.error('Claude Fetch Exception:', claudeErr);
         aiReply = `Claude Connection Error: ${claudeErr.message}`;
       }
     }
 
-    // 4. oprnai CLAUDE
-    else if (provider === 'openai') {
-      const response = await fetch('https://openai/v1/messages', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': apiKey,
-          'anthropic-version': '2023-06-01',
-        },
-        body: JSON.stringify({
-          model: 'claude-3-haiku-20240307',
-          max_tokens: 400,
-          system: systemPrompt,
-          messages: [{ role: 'user', content: message }],
-        }),
-      });
+    // 3. OPENAI GPT-4o MINI (DEFAULT FALLBACK)
+    else {
+      try {
+        const response = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model: 'gpt-4o-mini',
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: message }
+            ],
+            max_tokens: 1024,
+          }),
+        });
 
-      const data = await response.json();
-      aiReply = data?.content?.[0]?.text || 'Sorry, Claude could not process your request.';
+        const data = await response.json();
+
+        if (!response.ok || data.error) {
+          console.error('OpenAI API Error:', data.error);
+          aiReply = `OpenAI API Error: ${data?.error?.message || 'Failed to connect to OpenAI'}`;
+        } else {
+          aiReply = data?.choices?.[0]?.message?.content || 'Sorry, OpenAI could not process your request.';
+        }
+      } catch (openAiErr: any) {
+        console.error('OpenAI Connection Error:', openAiErr);
+        aiReply = `OpenAI Connection Error: ${openAiErr.message}`;
+      }
     }
 
     return NextResponse.json({ reply: aiReply }, { headers: corsHeaders() });
