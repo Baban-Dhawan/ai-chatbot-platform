@@ -34,14 +34,13 @@ export async function POST(req: Request) {
 
     if (!bot.ai_enabled || !bot.api_key) {
       return NextResponse.json({
-        reply: `[AI Disabled/No API Key]: I received your message: "${message}". Please configure your API key in the dashboard.`
+        reply: `[AI Disabled/No API Key]: Please configure your API key in the dashboard.`
       }, { headers: corsHeaders() });
     }
 
     const apiKey = bot.api_key;
     const provider = bot.ai_provider || 'gemini';
     
-    // Default system prompt tailored specifically for ilFornino if none is set in dashboard
     const defaultPrompt = `You are the official AI Customer Support Assistant for ilFornino (https://www.ilfornino.com/).
 STRICT GUARDRAILS:
 1. ONLY answer questions related to ilFornino products, wood-fired pizza ovens, pizza accessories, outdoor kitchens, shipping, and recipes.
@@ -52,7 +51,7 @@ STRICT GUARDRAILS:
 
     let aiReply = '';
 
-    // 2. GOOGLE GEMINI AI (Using Native systemInstruction)
+    // 2. GOOGLE GEMINI AI
     if (provider === 'gemini') {
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
@@ -74,7 +73,14 @@ STRICT GUARDRAILS:
       );
 
       const data = await response.json();
-      aiReply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Sorry, Gemini could not process your request.';
+      
+      // Fallback if gemini-2.5-flash returns error (e.g., endpoint version mismatch)
+      if (data.error) {
+        console.error('Gemini API Error:', data.error);
+        aiReply = `Gemini API Error: ${data.error.message || 'Check your API Key.'}`;
+      } else {
+        aiReply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Sorry, Gemini could not process your request.';
+      }
     }
 
     // 3. OPENAI GPT-4o MINI

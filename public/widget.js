@@ -120,6 +120,7 @@
             max-width: 80%;
             word-break: break-word;
             font-size: 13px;
+            white-space: pre-wrap;
           }
 
           .ilf-option-btn {
@@ -292,7 +293,7 @@
           });
         });
 
-        function sendMessage() {
+        async function sendMessage() {
           if (inputField.disabled) return;
 
           const text = inputField.value.trim();
@@ -310,15 +311,39 @@
           inputField.value = '';
           messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
-          setTimeout(() => {
+          // Show temporary loading indicator
+          const loadingMsg = document.createElement('div');
+          loadingMsg.className = 'ilf-msg-bot';
+          loadingMsg.textContent = 'Thinking...';
+          messagesContainer.appendChild(loadingMsg);
+          messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+          try {
+            const res = await fetch(`${baseUrl}/api/chat`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                botId: botId,
+                message: text,
+              }),
+            });
+
+            const data = await res.json();
+            loadingMsg.remove();
+
             const botMsg = document.createElement('div');
             botMsg.className = 'ilf-msg-bot';
-            botMsg.textContent = config.aiEnabled 
-              ? `[${(config.aiProvider || 'AI').toUpperCase()} AI Response]: I received "${text}"`
-              : `Thanks! You said: "${text}"`;
+            botMsg.textContent = data.reply || data.error || 'Sorry, something went wrong processing your request.';
             messagesContainer.appendChild(botMsg);
             messagesContainer.scrollTop = messagesContainer.scrollHeight;
-          }, 500);
+          } catch (err) {
+            loadingMsg.remove();
+            const botMsg = document.createElement('div');
+            botMsg.className = 'ilf-msg-bot';
+            botMsg.textContent = 'Network error. Could not reach AI engine.';
+            messagesContainer.appendChild(botMsg);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+          }
         }
 
         sendBtn.addEventListener('click', sendMessage);
