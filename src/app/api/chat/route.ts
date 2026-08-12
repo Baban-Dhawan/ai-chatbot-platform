@@ -83,7 +83,7 @@ STRICT GUARDRAILS:
             'anthropic-version': '2023-06-01',
           },
           body: JSON.stringify({
-            model: 'claude-3-7-sonnet-20250219', // Standard Anthropic API Model ID
+            model: 'claude-sonnet-5', // Active, current default model
             max_tokens: 1024,
             system: systemPrompt,
             messages: [
