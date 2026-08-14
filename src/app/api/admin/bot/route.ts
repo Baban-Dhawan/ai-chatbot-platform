@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import { requireAuth } from '@/lib/require-auth';
 
+export const dynamic = 'force-dynamic';
+
 // GET: Full bot configuration, including the AI provider API key.
 // Dashboard-only — requires a valid session. The public /api/bot route
 // (used by the embedded widget) never returns these sensitive fields.
