@@ -66,7 +66,10 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
   useEffect(() => {
     async function loadBotData() {
       try {
-        const res = await fetch(`/api/bot?botId=${botId}`);
+        // Uses the authenticated admin route so the dashboard can see (and edit)
+        // the AI provider API key. The public /api/bot route used by the
+        // embedded widget never returns that field.
+        const res = await fetch(`/api/admin/bot?botId=${botId}`);
         if (res.ok) {
           const config = await res.json();
           setBotName(config.botName || 'Chat Assistant');
