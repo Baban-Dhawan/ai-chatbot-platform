@@ -1,45 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createSessionValue, verifyPassword, SESSION_COOKIE_NAME, SESSION_MAX_AGE_SECONDS } from '@/lib/auth';
+import { createClient } from '@/lib/supabase-server';
 
 export async function POST(req: NextRequest) {
   try {
     const { email, password } = await req.json();
-    const cleanEmail = email?.trim()?.toLowerCase();
+    const cleanEmail = email?.trim();
 
-    const authEmail = process.env.AUTH_EMAIL?.toLowerCase();
-    const authPasswordHash = process.env.AUTH_PASSWORD_HASH;
-
-    if (!authEmail || !authPasswordHash) {
-      console.error('AUTH_EMAIL / AUTH_PASSWORD_HASH are not configured.');
+    if (!cleanEmail || !password) {
       return NextResponse.json(
-        { success: false, message: 'Server auth is not configured' },
-        { status: 500 }
+        { success: false, message: 'Email and password are required' },
+        { status: 400 }
       );
     }
 
-    if (
-      !cleanEmail ||
-      !password ||
-      cleanEmail !== authEmail ||
-      !verifyPassword(password, authPasswordHash)
-    ) {
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: cleanEmail,
+      password,
+    });
+
+    if (error || !data.user) {
       return NextResponse.json(
         { success: false, message: 'Invalid email or password' },
         { status: 401 }
       );
     }
 
-    const response = NextResponse.json({ success: true, user: { email: cleanEmail } });
-
-    response.cookies.set(SESSION_COOKIE_NAME, createSessionValue(cleanEmail), {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: SESSION_MAX_AGE_SECONDS,
-    });
-
-    return response;
+    // Session cookies are set automatically by the Supabase SSR client above.
+    return NextResponse.json({ success: true, user: { email: data.user.email } });
   } catch (err) {
     return NextResponse.json(
       { success: false, message: 'Server error during login' },
