@@ -1,18 +1,28 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { SESSION_COOKIE_NAME, verifySessionValue } from '@/lib/auth';
+import { createClient } from '@/lib/supabase-server';
 
 /**
  * Call at the top of any API route that should only be reachable
- * from the authenticated dashboard. Returns null if the request is
- * authenticated, or a 401 NextResponse to return immediately if not.
+ * from the authenticated dashboard. Returns null if the request has
+ * a valid Supabase Auth session, or a 401 NextResponse if not.
  */
 export async function requireAuth(): Promise<NextResponse | null> {
-  const cookieStore = await cookies();
-  const session = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  const email = verifySessionValue(session);
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
 
-  if (!email) {
+  if (!user) {
+    // Logged server-side only (visible in Vercel's Runtime Logs), never
+    // sent to the client — this is what actually tells us WHY auth failed
+    // (missing cookie, expired session, invalid API key, etc.) instead of
+    // just "Unauthorized" with no context.
+    console.error('requireAuth: no valid session.', {
+      errorMessage: error?.message,
+      errorStatus: error?.status,
+      errorName: error?.name,
+    });
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
