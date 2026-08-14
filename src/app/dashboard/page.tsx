@@ -24,16 +24,22 @@ export default function DashboardPage() {
   const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  // Fetch list of existing projects
+// Fetch list of existing projects
   const fetchProjects = async () => {
     try {
       const res = await fetch('/api/projects');
+      const data = await res.json().catch(() => ({}));
+
       if (res.ok) {
-        const data = await res.json();
         setProjects(data.projects || []);
+      } else {
+        // Surface the real reason instead of silently showing "No projects found"
+        console.error('Failed to load projects:', res.status, data);
+        alert(`Failed to load projects (${res.status}): ${data.error || 'Unknown error'}`);
       }
     } catch (err) {
       console.error('Failed to load projects:', err);
+      alert('Failed to load projects: network or server error');
     } finally {
       setLoading(false);
     }
