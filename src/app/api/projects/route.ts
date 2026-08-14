@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
+import { requireAuth } from '@/lib/require-auth';
 
 function corsHeaders() {
   return {
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
   };
 }
@@ -13,8 +14,11 @@ export async function OPTIONS() {
   return NextResponse.json({}, { headers: corsHeaders() });
 }
 
-// GET: Fetch all projects/bots
+// GET: Fetch all projects/bots. Dashboard-only.
 export async function GET() {
+  const unauthorized = await requireAuth();
+  if (unauthorized) return unauthorized;
+
   try {
     const { data, error } = await supabase
       .from('bots')
@@ -25,7 +29,6 @@ export async function GET() {
       return NextResponse.json({ error: error.message }, { status: 500, headers: corsHeaders() });
     }
 
-    // Map database fields to camelCase
     const projects = data.map((b) => ({
       botId: b.id,
       botName: b.bot_name,
@@ -40,13 +43,15 @@ export async function GET() {
   }
 }
 
-// POST: Create a new project
+// POST: Create a new project. Dashboard-only.
 export async function POST(req: Request) {
+  const unauthorized = await requireAuth();
+  if (unauthorized) return unauthorized;
+
   try {
     const body = await req.json().catch(() => ({}));
     const botName = body.botName || 'New Chatbot';
 
-    // Generate unique Bot ID
     const newBotId = `bot_${Date.now()}`;
 
     const { data, error } = await supabase
@@ -81,5 +86,32 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, botId: data.id }, { status: 201, headers: corsHeaders() });
   } catch (err) {
     return NextResponse.json({ error: 'Failed to create project' }, { status: 500, headers: corsHeaders() });
+  }
+}
+
+// DELETE: Remove a project/bot. Dashboard-only.
+// Was previously missing entirely, so the dashboard's delete button always failed.
+export async function DELETE(req: Request) {
+  const unauthorized = await requireAuth();
+  if (unauthorized) return unauthorized;
+
+  try {
+    const { searchParams } = new URL(req.url);
+    const botId = searchParams.get('botId');
+
+    if (!botId) {
+      return NextResponse.json({ error: 'Bot ID is required' }, { status: 400, headers: corsHeaders() });
+    }
+
+    const { error } = await supabase.from('bots').delete().eq('id', botId);
+
+    if (error) {
+      console.error('Project deletion failed:', error);
+      return NextResponse.json({ error: error.message }, { status: 500, headers: corsHeaders() });
+    }
+
+    return NextResponse.json({ success: true }, { status: 200, headers: corsHeaders() });
+  } catch (err) {
+    return NextResponse.json({ error: 'Server error' }, { status: 500, headers: corsHeaders() });
   }
 }

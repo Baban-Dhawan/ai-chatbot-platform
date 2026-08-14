@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
+import { requireAuth } from '@/lib/require-auth';
 
 function corsHeaders() {
   return {
@@ -13,7 +14,8 @@ export async function OPTIONS() {
   return NextResponse.json({}, { headers: corsHeaders() });
 }
 
-// GET: Fetch bot configuration from Supabase DB
+// GET: Public widget-facing bot configuration.
+// Called from any website embedding the widget — NEVER include api_key here.
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
@@ -25,7 +27,9 @@ export async function GET(req: Request) {
 
     const { data, error } = await supabase
       .from('bots')
-      .select('*')
+      .select(
+        'id, bot_name, welcome_message, quick_options, theme_color, text_color, bg_color, position, padding, icon_padding, custom_css, session_timeout, bot_active, ai_enabled'
+      )
       .eq('id', botId)
       .single();
 
@@ -33,7 +37,9 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: 'Bot not found' }, { status: 404, headers: corsHeaders() });
     }
 
-    // Map database snake_case columns back to camelCase properties for frontend
+    // Map database snake_case columns back to camelCase properties for the widget.
+    // Deliberately excludes api_key, ai_provider, rate_limit and system_prompt —
+    // those are server-side only and never sent to the browser.
     const config = {
       botId: data.id,
       botName: data.bot_name,
@@ -46,13 +52,9 @@ export async function GET(req: Request) {
       padding: data.padding,
       iconPadding: data.icon_padding,
       customCss: data.custom_css,
-      apiKey: data.api_key,
-      rateLimit: data.rate_limit,
       sessionTimeout: data.session_timeout,
       botActive: data.bot_active,
       aiEnabled: data.ai_enabled,
-      aiProvider: data.ai_provider,
-      systemPrompt: data.system_prompt || 'You are a helpful customer support assistant. Answer concisely and politely.',
     };
 
     return NextResponse.json(config, { status: 200, headers: corsHeaders() });
@@ -61,8 +63,11 @@ export async function GET(req: Request) {
   }
 }
 
-// POST: Save or update bot configuration in Supabase DB
+// POST: Save or update bot configuration. Dashboard-only — requires a valid session.
 export async function POST(req: Request) {
+  const unauthorized = await requireAuth();
+  if (unauthorized) return unauthorized;
+
   try {
     const body = await req.json();
     const {
@@ -90,7 +95,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Bot ID is required' }, { status: 400, headers: corsHeaders() });
     }
 
-    // Upsert (insert if missing, update if existing)
     const { data, error } = await supabase
       .from('bots')
       .upsert(

@@ -25,7 +25,6 @@ export default function LoginPage() {
       const data = await res.json();
 
       if (res.ok && data.success) {
-        localStorage.setItem('user_token', data.token);
         router.push('/dashboard');
       } else {
         setError(data.message || 'Invalid login details');

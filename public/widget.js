@@ -1,9 +1,8 @@
 (function () {
   function initWidget() {
     const scriptTag =
-      document.querySelector('script[data-bot-id="bot_1786440523191"]') ||
-      document.querySelector('script[data-bot-id]') ||
-      document.currentScript;
+      document.currentScript ||
+      document.querySelector('script[data-bot-id]');
 
     if (!scriptTag) return;
     const botId = scriptTag.getAttribute('data-bot-id');
