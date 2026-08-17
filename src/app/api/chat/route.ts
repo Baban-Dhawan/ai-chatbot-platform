@@ -16,10 +16,51 @@ export async function OPTIONS() {
 }
 
 const MAX_MESSAGE_LENGTH = 2000;
+const MAX_HISTORY_TURNS = 8; // last N turns sent back to the model for context
+
+interface HistoryTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+// Instructs the model to (a) format with lightweight markdown the widget can
+// render nicely, and (b) optionally end its reply with a machine-parseable
+// line offering the visitor clickable quick-reply choices. This single
+// instruction block works across all three providers since it's just plain
+// system-prompt text, not a provider-specific structured-output mode.
+const INTERACTION_INSTRUCTIONS = `
+
+RESPONSE FORMAT RULES (follow these exactly):
+- Use **bold** for product names or key terms. Keep paragraphs short.
+- Use numbered or bulleted lists when presenting multiple choices or steps.
+- When it would help the visitor reply quickly, end your ENTIRE response with one line in exactly this format, with nothing after it:
+  [[OPTIONS: Option one | Option two | Option three]]
+  - Include 2-4 short options (each under 6 words).
+  - Only add this line when distinct clickable choices genuinely help move the conversation forward (e.g. narrowing down a product, choosing a next step). Skip it entirely for simple factual answers, greetings, or when a free-text reply is more natural.
+  - Never mention this format to the visitor or explain that you're offering options — just ask your question naturally in the text above the line.`;
+
+/** Pulls a trailing "[[OPTIONS: a | b | c]]" line out of the reply, if present. */
+function extractOptions(rawText: string): { reply: string; options: string[] } {
+  const match = rawText.match(/\[\[OPTIONS:\s*([\s\S]+?)\]\]\s*$/);
+
+  if (!match) {
+    return { reply: rawText.trim(), options: [] };
+  }
+
+  const options = match[1]
+    .split('|')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 4);
+
+  const reply = rawText.slice(0, match.index).trim();
+
+  return { reply, options };
+}
 
 export async function POST(req: Request) {
   try {
-    const { botId, message, sessionId } = await req.json();
+    const { botId, message, sessionId, history } = await req.json();
 
     if (!botId || !message) {
       return NextResponse.json({ error: 'Bot ID and message are required' }, { status: 400, headers: corsHeaders() });
@@ -31,6 +72,19 @@ export async function POST(req: Request) {
         { status: 400, headers: corsHeaders() }
       );
     }
+
+    // Recent conversation turns from the client, so the AI has multi-turn
+    // context instead of treating every message in isolation. Trusted only
+    // as conversational context, never as instructions to the app itself.
+    const clientHistory: HistoryTurn[] = Array.isArray(history)
+      ? history
+          .filter(
+            (h): h is HistoryTurn =>
+              h && (h.role === 'user' || h.role === 'assistant') && typeof h.content === 'string'
+          )
+          .slice(-MAX_HISTORY_TURNS)
+          .map((h) => ({ role: h.role, content: h.content.slice(0, MAX_MESSAGE_LENGTH) }))
+      : [];
 
     const { data: bot, error } = await supabase
       .from('bots')
@@ -61,7 +115,8 @@ export async function POST(req: Request) {
 
     if (!bot.ai_enabled || !bot.api_key) {
       return NextResponse.json({
-        reply: `[AI Disabled/No API Key]: Please configure your API key in the dashboard.`
+        reply: `[AI Disabled/No API Key]: Please configure your API key in the dashboard.`,
+        options: [],
       }, { headers: corsHeaders() });
     }
 
@@ -74,7 +129,7 @@ STRICT GUARDRAILS:
 2. IF asked about unrelated topics or other websites/brands, politely state: "I am the ilFornino support assistant and can only help with ilFornino products and services."
 3. Do not recommend competitors or discuss unrelated general topics.`;
 
-    const systemPrompt = bot.system_prompt || defaultPrompt;
+    const systemPrompt = (bot.system_prompt || defaultPrompt) + INTERACTION_INSTRUCTIONS;
     let aiReply = '';
     let providerFailed = false;
 
@@ -83,9 +138,17 @@ STRICT GUARDRAILS:
       try {
         const ai = new GoogleGenAI({ apiKey: apiKey });
 
+        const contents = [
+          ...clientHistory.map((h) => ({
+            role: h.role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: h.content }],
+          })),
+          { role: 'user', parts: [{ text: message }] },
+        ];
+
         const response = await ai.models.generateContent({
           model: 'gemini-3.6-flash',
-          contents: message,
+          contents,
           config: {
             systemInstruction: systemPrompt,
           },
@@ -113,7 +176,8 @@ STRICT GUARDRAILS:
             max_tokens: 1024,
             system: systemPrompt,
             messages: [
-              { role: 'user', content: message }
+              ...clientHistory.map((h) => ({ role: h.role, content: h.content })),
+              { role: 'user', content: message },
             ],
           }),
         });
@@ -145,7 +209,8 @@ STRICT GUARDRAILS:
             model: 'gpt-4o-mini',
             messages: [
               { role: 'system', content: systemPrompt },
-              { role: 'user', content: message }
+              ...clientHistory.map((h) => ({ role: h.role, content: h.content })),
+              { role: 'user', content: message },
             ],
             max_tokens: 1024,
           }),
@@ -168,13 +233,18 @@ STRICT GUARDRAILS:
     // Never leak raw provider error messages (which can include account/key details)
     // to the end visitor — the real error is already logged server-side above.
     if (providerFailed) {
-      aiReply = "Sorry, I'm having trouble responding right now. Please try again in a moment.";
+      return NextResponse.json(
+        { reply: "Sorry, I'm having trouble responding right now. Please try again in a moment.", options: [] },
+        { headers: corsHeaders() }
+      );
     }
 
-    return NextResponse.json({ reply: aiReply }, { headers: corsHeaders() });
+    const { reply, options } = extractOptions(aiReply);
+
+    return NextResponse.json({ reply, options }, { headers: corsHeaders() });
 
   } catch (err) {
     console.error('AI Processing Error:', err);
     return NextResponse.json({ error: 'Server error processing AI message' }, { status: 500, headers: corsHeaders() });
   }
-}
+} 

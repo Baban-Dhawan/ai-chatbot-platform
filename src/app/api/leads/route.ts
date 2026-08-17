@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import { requireAuth } from '@/lib/require-auth';
-import { sendLeadNotification } from '@/lib/email';
 import { checkRateLimit, getClientKey } from '@/lib/rate-limit';
+import { sendLeadNotification, sendLeadConfirmation } from '@/lib/email';
+
 
 // Same reasoning as api/projects/route.ts — this route reads cookies (in the
 // authenticated GET/PATCH/DELETE handlers) and must never be statically cached.
@@ -89,20 +90,16 @@ export async function POST(req: Request) {
 
     // Fire-and-forget: don't make the visitor wait on email delivery, and
     // don't fail the lead submission if the email fails.
-    const notifyTo = bot.notification_email || process.env.LEAD_NOTIFICATION_EMAIL;
-    if (notifyTo) {
-      sendLeadNotification({
-        to: notifyTo,
-        botName: bot.bot_name || 'Chatbot',
-        name,
-        email,
-        phone,
-        message,
-        sourceUrl,
-      }).catch((err) => console.error('Lead notification error:', err));
-    }
+     const notifyTo = bot.notification_email || process.env.LEAD_NOTIFICATION_EMAIL;
+    const leadInput = { botName: bot.bot_name || 'Chatbot', name, email, phone, message, sourceUrl };
 
-    return NextResponse.json({ success: true }, { status: 201, headers: corsHeaders() });
+    if (notifyTo) {
+      sendLeadNotification(notifyTo, leadInput).catch((err) =>
+        console.error('Lead notification error:', err)
+      );
+    }
+    sendLeadConfirmation(leadInput).catch((err) => console.error('Lead confirmation error:', err));
+
   } catch (err) {
     console.error('Lead capture error:', err);
     return NextResponse.json({ error: 'Server error' }, { status: 500, headers: corsHeaders() });
