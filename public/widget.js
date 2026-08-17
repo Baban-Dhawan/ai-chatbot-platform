@@ -30,6 +30,10 @@
         const customCss = config.customCss || '';
         const welcomeMessage = config.welcomeMessage || 'Hello! How can I help you?';
         const quickOptions = config.quickOptions || [];
+        const leadCaptureEnabled = !!config.leadCaptureEnabled;
+        const leadCapturePrompt =
+          config.leadCapturePrompt || "Want us to follow up? Leave your details and we'll get back to you.";
+        const leadCaptureTriggerCount = Number(config.leadCaptureTriggerCount) || 0;
 
         // Check if options are present to initially disable input fields
         const hasOptions = quickOptions.length > 0;
@@ -96,6 +100,84 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+          }
+
+          .ilf-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+          }
+
+          .ilf-lead-btn {
+            background: rgba(255,255,255,0.18);
+            border: none;
+            color: #fff;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 12px;
+            transition: background 0.15s;
+          }
+
+          .ilf-lead-btn:hover {
+            background: rgba(255,255,255,0.3);
+          }
+
+          .ilf-lead-form {
+            background: rgba(0,0,0,0.03);
+            border: 1px solid rgba(0,0,0,0.08);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+          }
+
+          .ilf-lead-form p {
+            margin: 0 0 4px 0;
+            font-size: 12.5px;
+            color: ${textColor};
+          }
+
+          .ilf-lead-input {
+            padding: 7px 9px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            outline: none;
+            font-size: 12.5px;
+            color: #333;
+            font-family: inherit;
+          }
+
+          .ilf-lead-input:focus {
+            border-color: ${themeColor};
+          }
+
+          .ilf-lead-submit {
+            background: ${themeColor};
+            color: #fff;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+          }
+
+          .ilf-lead-submit:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+          }
+
+          .ilf-lead-cancel {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 11px;
+            cursor: pointer;
+            text-align: center;
           }
 
           .ilf-msg-user {
@@ -182,7 +264,10 @@
           <div id="ilf-chat-box-${botId}" class="ilf-chat-window">
             <div class="ilf-chat-header">
               <span>${config.botName || 'Chat Assistant'}</span>
-              <button id="ilf-close-${botId}" style="background:none;border:none;color:#fff;cursor:pointer;font-size:16px;">✕</button>
+              <div class="ilf-header-actions">
+                ${leadCaptureEnabled ? `<button id="ilf-lead-trigger-${botId}" class="ilf-lead-btn" type="button">Contact Us</button>` : ''}
+                <button id="ilf-close-${botId}" style="background:none;border:none;color:#fff;cursor:pointer;font-size:16px;">✕</button>
+              </div>
             </div>
             <div style="flex: 1; padding: 12px; overflow-y: auto;" id="ilf-messages-${botId}">
               <div class="ilf-msg-bot">${welcomeMessage}</div>
@@ -242,6 +327,97 @@
           inputField.disabled = false;
           sendBtn.disabled = false;
           inputField.placeholder = 'Type a message...';
+        }
+
+        // --- Lead Capture ---
+        let leadFormShown = false; // prevents the form from ever being shown twice
+        let leadCaptured = false;
+        let visitorMessageCount = 0;
+
+        function escapeHtml(str) {
+          const div = document.createElement('div');
+          div.textContent = str;
+          return div.innerHTML;
+        }
+
+        function showLeadForm() {
+          if (leadFormShown || leadCaptured || !leadCaptureEnabled) return;
+          leadFormShown = true;
+
+          const formWrapper = document.createElement('div');
+          formWrapper.className = 'ilf-lead-form';
+          formWrapper.id = `ilf-lead-form-${botId}`;
+          formWrapper.innerHTML = `
+            <p>${escapeHtml(leadCapturePrompt)}</p>
+            <input type="text" class="ilf-lead-input" id="ilf-lead-name-${botId}" placeholder="Your name" />
+            <input type="email" class="ilf-lead-input" id="ilf-lead-email-${botId}" placeholder="Your email" />
+            <input type="tel" class="ilf-lead-input" id="ilf-lead-phone-${botId}" placeholder="Phone (optional)" />
+            <button type="button" class="ilf-lead-submit" id="ilf-lead-submit-${botId}">Send</button>
+            <button type="button" class="ilf-lead-cancel" id="ilf-lead-cancel-${botId}">No thanks</button>
+          `;
+          messagesContainer.appendChild(formWrapper);
+          messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+          const nameInput = document.getElementById(`ilf-lead-name-${botId}`);
+          const emailInput = document.getElementById(`ilf-lead-email-${botId}`);
+          const phoneInput = document.getElementById(`ilf-lead-phone-${botId}`);
+          const submitBtn = document.getElementById(`ilf-lead-submit-${botId}`);
+          const cancelBtn = document.getElementById(`ilf-lead-cancel-${botId}`);
+
+          cancelBtn.addEventListener('click', () => {
+            formWrapper.remove();
+          });
+
+          submitBtn.addEventListener('click', async () => {
+            const name = nameInput.value.trim();
+            const email = emailInput.value.trim();
+            const phone = phoneInput.value.trim();
+
+            if (!name || !email) {
+              alert('Please enter your name and email.');
+              return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Sending...';
+
+            try {
+              const res = await fetch(`${baseUrl}/api/leads`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  botId: botId,
+                  name: name,
+                  email: email,
+                  phone: phone || undefined,
+                  sourceUrl: window.location.href,
+                }),
+              });
+
+              if (res.ok) {
+                leadCaptured = true;
+                formWrapper.innerHTML = `<p>Thanks, ${escapeHtml(name)}! We'll be in touch soon.</p>`;
+              } else {
+                const data = await res.json().catch(() => ({}));
+                alert(data.error || 'Could not submit — please try again.');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Send';
+              }
+            } catch (err) {
+              alert('Network error — please try again.');
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Send';
+            }
+
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+          });
+        }
+
+        if (leadCaptureEnabled) {
+          const leadTriggerBtn = document.getElementById(`ilf-lead-trigger-${botId}`);
+          if (leadTriggerBtn) {
+            leadTriggerBtn.addEventListener('click', showLeadForm);
+          }
         }
 
         // Quick Option click listener
@@ -309,6 +485,7 @@
 
           inputField.value = '';
           messagesContainer.scrollTop = messagesContainer.scrollHeight;
+          visitorMessageCount += 1;
 
           // Show temporary loading indicator
           const loadingMsg = document.createElement('div');
@@ -342,6 +519,16 @@
             botMsg.textContent = 'Network error. Could not reach AI engine.';
             messagesContainer.appendChild(botMsg);
             messagesContainer.scrollTop = messagesContainer.scrollHeight;
+          }
+
+          // Auto-trigger the lead capture form once the visitor has sent
+          // the configured number of messages (0 = manual trigger only).
+          if (
+            leadCaptureEnabled &&
+            leadCaptureTriggerCount > 0 &&
+            visitorMessageCount >= leadCaptureTriggerCount
+          ) {
+            showLeadForm();
           }
         }
 

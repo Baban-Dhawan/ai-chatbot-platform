@@ -35,6 +35,14 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
   const [optLabel, setOptLabel] = useState('');
   const [optAnswer, setOptAnswer] = useState('');
 
+  // Lead Capture State
+  const [leadCaptureEnabled, setLeadCaptureEnabled] = useState(false);
+  const [leadCapturePrompt, setLeadCapturePrompt] = useState(
+    "Want us to follow up? Leave your details and we'll get back to you."
+  );
+  const [leadCaptureTriggerCount, setLeadCaptureTriggerCount] = useState('0');
+  const [notificationEmail, setNotificationEmail] = useState('');
+
   // UI State
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState('');
@@ -87,6 +95,12 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
           setApiKey(config.apiKey || '');
           setSystemPrompt(config.systemPrompt || 'You are a helpful customer support assistant. Answer concisely and politely.');
           setQuickOptions(config.quickOptions || []);
+          setLeadCaptureEnabled(config.leadCaptureEnabled ?? false);
+          setLeadCapturePrompt(
+            config.leadCapturePrompt || "Want us to follow up? Leave your details and we'll get back to you."
+          );
+          setLeadCaptureTriggerCount(String(config.leadCaptureTriggerCount ?? 0));
+          setNotificationEmail(config.notificationEmail || '');
         }
       } catch (err) {
         console.error('Failed to load bot config:', err);
@@ -142,6 +156,10 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
           apiKey,
           systemPrompt,
           quickOptions,
+          leadCaptureEnabled,
+          leadCapturePrompt,
+          leadCaptureTriggerCount: Number(leadCaptureTriggerCount) || 0,
+          notificationEmail,
         }),
       });
 
@@ -193,6 +211,12 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
           </div>
           <div className="flex items-center gap-3">
             {saveStatus && <span className="text-xs font-medium text-emerald-600">{saveStatus}</span>}
+            <Link
+              href={`/dashboard/${botId}/leads`}
+              className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 font-semibold text-xs rounded-lg transition-colors"
+            >
+              View Leads
+            </Link>
             <button
               onClick={handleSave}
               disabled={saving}
@@ -473,6 +497,69 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
                   </div>
                 ))}
               </div>
+            </div>
+
+            {/* Lead Capture Settings */}
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+              <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Lead Capture</h2>
+
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-700">Enable Lead Capture</span>
+                <input
+                  type="checkbox"
+                  checked={leadCaptureEnabled}
+                  onChange={(e) => setLeadCaptureEnabled(e.target.checked)}
+                  className="w-4 h-4 accent-indigo-600 cursor-pointer"
+                />
+              </div>
+
+              {leadCaptureEnabled && (
+                <div className="space-y-4 pt-2 border-t border-slate-100">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Notification Email
+                    </label>
+                    <input
+                      type="email"
+                      placeholder="you@example.com"
+                      value={notificationEmail}
+                      onChange={(e) => setNotificationEmail(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-indigo-500"
+                    />
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Sent an email whenever a visitor submits their details. Leave blank to disable email
+                      notifications (leads are still saved and viewable in the dashboard).
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Capture Form Prompt</label>
+                    <input
+                      type="text"
+                      value={leadCapturePrompt}
+                      onChange={(e) => setLeadCapturePrompt(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-indigo-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Auto-show After N Visitor Messages
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={leadCaptureTriggerCount}
+                      onChange={(e) => setLeadCaptureTriggerCount(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-indigo-500"
+                    />
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      0 = only shown when the visitor manually taps the contact button. A number greater than 0
+                      also auto-shows the form as a chat message after that many messages.
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
 
           </div>

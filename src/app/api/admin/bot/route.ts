@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import { requireAuth } from '@/lib/require-auth';
 
+// See note in api/projects/route.ts — required for the same reason.
 export const dynamic = 'force-dynamic';
 
 // GET: Full bot configuration, including the AI provider API key.
@@ -44,6 +45,10 @@ export async function GET(req: Request) {
     aiProvider: data.ai_provider,
     systemPrompt:
       data.system_prompt || 'You are a helpful customer support assistant. Answer concisely and politely.',
+    leadCaptureEnabled: data.lead_capture_enabled,
+    leadCapturePrompt: data.lead_capture_prompt,
+    leadCaptureTriggerCount: data.lead_capture_trigger_count,
+    notificationEmail: data.notification_email,
   };
 
   return NextResponse.json(config, { status: 200 });

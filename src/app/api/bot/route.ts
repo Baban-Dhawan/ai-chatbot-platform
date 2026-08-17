@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import { requireAuth } from '@/lib/require-auth';
 
+// See note in api/projects/route.ts — required because auth is checked via
+// cookies() inside requireAuth(), which Next.js won't always detect through
+// an imported function when deciding whether to statically cache this route.
 export const dynamic = 'force-dynamic';
 
 function corsHeaders() {
@@ -30,7 +33,7 @@ export async function GET(req: Request) {
     const { data, error } = await supabase
       .from('bots')
       .select(
-        'id, bot_name, welcome_message, quick_options, theme_color, text_color, bg_color, position, padding, icon_padding, custom_css, session_timeout, bot_active, ai_enabled'
+        'id, bot_name, welcome_message, quick_options, theme_color, text_color, bg_color, position, padding, icon_padding, custom_css, session_timeout, bot_active, ai_enabled, lead_capture_enabled, lead_capture_prompt, lead_capture_trigger_count'
       )
       .eq('id', botId)
       .single();
@@ -57,6 +60,9 @@ export async function GET(req: Request) {
       sessionTimeout: data.session_timeout,
       botActive: data.bot_active,
       aiEnabled: data.ai_enabled,
+      leadCaptureEnabled: data.lead_capture_enabled,
+      leadCapturePrompt: data.lead_capture_prompt,
+      leadCaptureTriggerCount: data.lead_capture_trigger_count,
     };
 
     return NextResponse.json(config, { status: 200, headers: corsHeaders() });
@@ -91,6 +97,10 @@ export async function POST(req: Request) {
       aiEnabled,
       aiProvider,
       systemPrompt,
+      leadCaptureEnabled,
+      leadCapturePrompt,
+      leadCaptureTriggerCount,
+      notificationEmail,
     } = body;
 
     if (!botId) {
@@ -119,6 +129,10 @@ export async function POST(req: Request) {
           ai_enabled: aiEnabled,
           ai_provider: aiProvider,
           system_prompt: systemPrompt,
+          lead_capture_enabled: leadCaptureEnabled,
+          lead_capture_prompt: leadCapturePrompt,
+          lead_capture_trigger_count: leadCaptureTriggerCount,
+          notification_email: notificationEmail,
           updated_at: new Date().toISOString(),
         },
         { onConflict: 'id' }
