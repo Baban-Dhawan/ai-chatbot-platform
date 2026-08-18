@@ -213,6 +213,12 @@
           .ilf-msg-bot p { margin: 0 0 6px 0; }
           .ilf-msg-bot p:last-child { margin-bottom: 0; }
           .ilf-msg-bot strong { font-weight: 700; }
+          .ilf-inline-link {
+            color: ${themeColor} !important;
+            font-weight: 600 !important;
+            text-decoration: underline !important;
+            word-break: break-word;
+          }
           .ilf-msg-bot ul, .ilf-msg-bot ol {
             margin: 0 0 6px 0 !important;
             padding-left: 20px !important;
@@ -331,7 +337,17 @@
             position: relative;
             width: 100%;
             aspect-ratio: 4 / 3;
-            background: #eef0f4 url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="%23c7ccd6" stroke-width="1.5" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>') center/28px no-repeat;
+            background: #eef0f4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          }
+          /* Site-logo fallback (used when there's no page preview image)
+             is shown smaller and inset so it doesn't look like a broken image. */
+          .ilf-card-img-wrap.ilf-card-logo-fallback img {
+            width: 40% !important;
+            height: 40% !important;
+            object-fit: contain !important;
           }
           .ilf-card-img-wrap img {
             width: 100%;
@@ -411,9 +427,51 @@
           return div.innerHTML;
         }
 
+        // Turns bare phone numbers, email addresses, and raw URLs found in
+        // message text into real clickable links (tel: / mailto: / http(s):).
+        // Markdown-style [Title](url) links are already stripped server-side
+        // into rich cards, so this only needs to catch plain text mentions
+        // like "call us at (555) 123-4567" or "email info@example.com".
+        // A single combined regex + one replace() pass is used so matches
+        // are found in the *original* text only — replacement HTML is never
+        // rescanned, so an href can't accidentally get "re-linkified".
+        const LINK_RE =
+          /(https?:\/\/[^\s<]+)|([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})|(\+?\d[\d\-.\s()]{7,}\d)/g;
+
+        function linkify(text) {
+          return text.replace(LINK_RE, (match, url, email, phone) => {
+            if (url) {
+              // Keep trailing punctuation (e.g. a period ending the sentence)
+              // outside the link.
+              const trailMatch = url.match(/[).,!?]+$/);
+              const trail = trailMatch ? trailMatch[0] : '';
+              const clean = trail ? url.slice(0, -trail.length) : url;
+              let label;
+              try {
+                label = new URL(clean).hostname.replace(/^www\./, '');
+              } catch (err) {
+                label = clean;
+              }
+              return `<a href="${clean}" target="_blank" rel="noopener noreferrer" class="ilf-inline-link">${label}</a>${trail}`;
+            }
+            if (email) {
+              return `<a href="mailto:${email}" class="ilf-inline-link">${email}</a>`;
+            }
+            if (phone) {
+              const digits = phone.replace(/[^\d+]/g, '');
+              // Require at least 7 digits so we don't turn stray numbers
+              // (prices, counts, dates) into fake phone links.
+              if (digits.replace(/\D/g, '').length < 7) return match;
+              return `<a href="tel:${digits}" class="ilf-inline-link">${phone.trim()}</a>`;
+            }
+            return match;
+          });
+        }
+
         function formatMessage(raw) {
           let html = escapeHtml(raw);
           html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+          html = linkify(html);
 
           const lines = html.split('\n');
           let out = '';
@@ -643,6 +701,18 @@
           return `<svg viewBox="0 0 24 24" fill="white"><circle cx="12" cy="12" r="11" fill="rgba(0,0,0,0.35)"/><path d="M10 8l6 4-6 4V8z" fill="white"/></svg>`;
         }
 
+        // Site logo/favicon to fall back to when a card has no real preview
+        // image (e.g. the page has no og:image tag) — avoids ever showing a
+        // generic "broken image" placeholder icon.
+        function siteLogoUrl(pageUrl) {
+          try {
+            const host = new URL(pageUrl).hostname;
+            return `https://www.google.com/s2/favicons?sz=128&domain=${host}`;
+          } catch (err) {
+            return null;
+          }
+        }
+
         function buildCardEl(card) {
           const el = document.createElement(card.type === 'video' ? 'div' : 'a');
           el.className = card.type === 'video' ? 'ilf-card ilf-card-video' : 'ilf-card';
@@ -655,13 +725,34 @@
 
           const imgWrap = document.createElement('div');
           imgWrap.className = 'ilf-card-img-wrap';
-          if (card.image) {
+
+          const hasPreviewImage = !!card.image;
+          const logoFallback = siteLogoUrl(card.url);
+          const initialSrc = card.image || logoFallback;
+
+          if (initialSrc) {
             const img = document.createElement('img');
-            img.src = card.image;
             img.alt = card.title || '';
             img.loading = 'lazy';
+            img.src = initialSrc;
+            if (!hasPreviewImage) imgWrap.classList.add('ilf-card-logo-fallback');
+
+            img.addEventListener('error', () => {
+              // Real preview image failed to load — try the site logo once
+              // before giving up. If that also fails, just remove the <img>
+              // so the neutral background shows through instead of a
+              // broken-image icon.
+              if (hasPreviewImage && logoFallback && img.src !== logoFallback) {
+                img.src = logoFallback;
+                imgWrap.classList.add('ilf-card-logo-fallback');
+              } else {
+                img.remove();
+              }
+            });
+
             imgWrap.appendChild(img);
           }
+
           if (card.type === 'video') {
             const overlay = document.createElement('div');
             overlay.className = 'ilf-play-overlay';
@@ -708,7 +799,9 @@
               btn.type = 'button';
               btn.textContent = opt;
               btn.addEventListener('click', () => {
-                Array.from(optWrap.querySelectorAll('button')).forEach((b) => (b.disabled = true));
+                // Hide the whole options row the moment one is picked, so
+                // the other choices disappear instead of just disabling.
+                optWrap.style.display = 'none';
                 sendMessage(opt);
               });
               optWrap.appendChild(btn);
@@ -764,12 +857,15 @@
               const label = btn.textContent;
               const answer = btn.getAttribute('data-answer');
 
+              // Hide the entire quick-options box the instant any option is
+              // clicked, so the other choices are removed, not just disabled.
+              optBox.style.display = 'none';
+
               renderUserMessage(label);
               state.messages.push({ role: 'user', text: label });
               saveState();
 
               if (answer === 'custom') {
-                optBox.style.display = 'none';
                 inputField.focus();
                 setTimeout(() => {
                   const followUp = 'How can I help you today? Please type your request below.';
@@ -779,7 +875,6 @@
                   messagesContainer.scrollTop = messagesContainer.scrollHeight;
                 }, 300);
               } else {
-                Array.from(optBox.querySelectorAll('button')).forEach((b) => (b.disabled = true));
                 setTimeout(() => {
                   renderBotMessage(answer, [], false);
                   state.messages.push({ role: 'bot', text: answer });
@@ -841,10 +936,16 @@
 
         function endChat() {
           if (state.ended) return;
-          const proceed = confirm('End this chat? A transcript will be downloaded for your records.');
+          const proceed = confirm('Are you sure you want to end this chat?');
           if (!proceed) return;
 
-          downloadTranscript();
+          // Ask separately whether they actually want the transcript, and
+          // only download it if they say yes — it's no longer automatic.
+          const wantsTranscript = confirm('Would you like to download a transcript of this chat?');
+          if (wantsTranscript) {
+            downloadTranscript();
+          }
+
           state.ended = true;
           saveState();
 
