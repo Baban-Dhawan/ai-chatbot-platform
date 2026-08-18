@@ -624,6 +624,7 @@
         }
 
         function toggleChat() {
+          registerActivity();
           setOpen(!chatBox.classList.contains('open'));
         }
 
@@ -820,25 +821,16 @@
           messagesContainer.appendChild(el);
         }
 
-        // Render full stored/initial history. Only the LAST bot message's
-        // options (if any) are rendered as clickable — earlier ones have
-        // already been acted on or superseded by the conversation moving on.
-        state.messages.forEach((msg, i) => {
-          const isLast = i === state.messages.length - 1;
-          if (msg.role === 'user') {
-            renderUserMessage(msg.text);
-          } else {
-            renderBotMessage(msg.text, msg.options, isLast, msg.cards);
-          }
-        });
+        // Static quick-options FAQ shortcuts, shown at the start of a brand
+        // new conversation. Pulled into its own function (rather than being
+        // inline, one-time code) so it can be called again after "Start New
+        // Chat" without a page reload.
+        function renderQuickOptions() {
+          if (!hasOptions) return;
 
-        if (state.ended) {
-          renderEndedBlock();
-        }
+          const existing = document.getElementById(`ilf-options-container-${botId}`);
+          if (existing) existing.remove();
 
-        // Static quick-options FAQ shortcuts — only shown at the very start
-        // of a brand new conversation (not restored from a previous visit).
-        if (isFreshSession && hasOptions) {
           const allOptions = [...quickOptions, { label: 'Something else', answer: 'custom' }];
           const optBox = document.createElement('div');
           optBox.id = `ilf-options-container-${botId}`;
@@ -856,6 +848,8 @@
             btn.addEventListener('click', () => {
               const label = btn.textContent;
               const answer = btn.getAttribute('data-answer');
+
+              registerActivity();
 
               // Hide the entire quick-options box the instant any option is
               // clicked, so the other choices are removed, not just disabled.
@@ -887,7 +881,49 @@
           });
         }
 
+        // --- Auto-clear on inactivity ---
+        // If the visitor stops using the chat for a few minutes, the
+        // conversation quietly resets itself back to a fresh start (cleared
+        // from localStorage and re-rendered in place) — no page reload
+        // needed. This is separate from sessionTimeoutMinutes above, which
+        // only checks staleness once, on page load; this timer actively
+        // clears an idle conversation while the page stays open.
+        const INACTIVITY_CLEAR_MS = 3 * 60 * 1000; // 2–3 minutes of no activity
+        let inactivityTimer = null;
+
+        function registerActivity() {
+          if (inactivityTimer) clearTimeout(inactivityTimer);
+          inactivityTimer = setTimeout(() => {
+            resetConversationState();
+          }, INACTIVITY_CLEAR_MS);
+        }
+
+        // Render full stored/initial history. Only the LAST bot message's
+        // options (if any) are rendered as clickable — earlier ones have
+        // already been acted on or superseded by the conversation moving on.
+        state.messages.forEach((msg, i) => {
+          const isLast = i === state.messages.length - 1;
+          if (msg.role === 'user') {
+            renderUserMessage(msg.text);
+          } else {
+            renderBotMessage(msg.text, msg.options, isLast, msg.cards);
+          }
+        });
+
+        if (state.ended) {
+          renderEndedBlock();
+        }
+
+        // Static quick-options FAQ shortcuts — only shown at the very start
+        // of a brand new conversation (not restored from a previous visit).
+        if (isFreshSession && hasOptions) {
+          renderQuickOptions();
+        }
+
         messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+        // Start the inactivity clock now that the widget is fully set up.
+        registerActivity();
 
         // --- End Chat + Transcript ---
         function renderEndedBlock() {
@@ -955,18 +991,47 @@
           const leadBtn = document.getElementById(`ilf-lead-trigger-${botId}`);
           if (leadBtn) leadBtn.style.display = 'none';
 
+          if (inactivityTimer) clearTimeout(inactivityTimer);
+
           renderEndedBlock();
         }
 
-        function restartChat() {
+        // Resets the widget back to a brand-new conversation, in place —
+        // used by both "Start New Chat" and the inactivity auto-clear.
+        // Deliberately never calls location.reload(): the visitor stays on
+        // the same page/queue, only the chat contents reset.
+        function resetConversationState() {
           try {
             localStorage.removeItem(STORAGE_KEY);
           } catch (err) {
             /* ignore */
           }
-          // Full reload is the simplest reliable way to reset every piece of
-          // widget state (messages, options, ended flag) back to a clean start.
-          location.reload();
+
+          state.messages = [{ role: 'bot', text: welcomeMessage, cards: [] }];
+          state.visitorMessageCount = 0;
+          state.leadPromptResolved = false;
+          state.ended = false;
+
+          // Wipe and rebuild the conversation area — this also removes the
+          // "This chat has ended" block along with everything else.
+          messagesContainer.innerHTML = '';
+          renderBotMessage(welcomeMessage, [], false, []);
+          renderQuickOptions();
+          messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+          // Restore controls that get hidden/disabled once a chat ends.
+          inputField.disabled = false;
+          sendBtn.disabled = false;
+          endChatBtn.style.display = '';
+          const leadBtn = document.getElementById(`ilf-lead-trigger-${botId}`);
+          if (leadBtn) leadBtn.style.display = '';
+
+          saveState();
+          registerActivity();
+        }
+
+        function restartChat() {
+          resetConversationState();
         }
 
         endChatBtn.addEventListener('click', endChat);
@@ -1023,12 +1088,14 @@
           });
 
           cancelBtn.addEventListener('click', () => {
+            registerActivity();
             formWrapper.remove();
             state.leadPromptResolved = true;
             saveState();
           });
 
           submitBtn.addEventListener('click', async () => {
+            registerActivity();
             const name = nameInput.value.trim();
             const email = emailInput.value.trim();
             const phone = phoneInput.value.trim();
@@ -1079,7 +1146,10 @@
         if (leadCaptureEnabled) {
           const leadTriggerBtn = document.getElementById(`ilf-lead-trigger-${botId}`);
           if (leadTriggerBtn) {
-            leadTriggerBtn.addEventListener('click', showLeadForm);
+            leadTriggerBtn.addEventListener('click', () => {
+              registerActivity();
+              showLeadForm();
+            });
           }
         }
 
@@ -1088,6 +1158,8 @@
           if (state.ended) return;
           const text = presetText !== undefined ? presetText : inputField.value.trim();
           if (!text) return;
+
+          registerActivity();
 
           const optBox = document.getElementById(`ilf-options-container-${botId}`);
           if (optBox) optBox.style.display = 'none';
@@ -1157,6 +1229,7 @@
             sendMessage();
           }
         });
+        inputField.addEventListener('input', registerActivity);
       });
   }
 
