@@ -100,6 +100,13 @@ export async function POST(req: Request) {
     }
     sendLeadConfirmation(leadInput).catch((err) => console.error('Lead confirmation error:', err));
 
+    // BUG FIX: this handler previously fell through without returning a
+    // response. The lead was already saved successfully above, but the
+    // widget's fetch() received an empty/undefined body, so `res.ok` and
+    // the JSON parse both behaved unpredictably and the visitor saw
+    // "Could not submit — please try again" even though the lead existed
+    // in the database (visible on the dashboard Leads page).
+    return NextResponse.json({ success: true }, { status: 201, headers: corsHeaders() });
   } catch (err) {
     console.error('Lead capture error:', err);
     return NextResponse.json({ error: 'Server error' }, { status: 500, headers: corsHeaders() });

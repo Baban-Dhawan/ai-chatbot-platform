@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import { GoogleGenAI } from '@google/genai'; // Official SDK
 import { checkRateLimit, getClientKey } from '@/lib/rate-limit';
+import { buildLinkCards, type LinkCard } from '@/lib/link-preview';
 
 function corsHeaders() {
   return {
@@ -24,15 +25,20 @@ interface HistoryTurn {
 }
 
 // Instructs the model to (a) format with lightweight markdown the widget can
-// render nicely, and (b) optionally end its reply with a machine-parseable
-// line offering the visitor clickable quick-reply choices. This single
-// instruction block works across all three providers since it's just plain
-// system-prompt text, not a provider-specific structured-output mode.
+// render nicely, (b) optionally end its reply with a machine-parseable line
+// offering the visitor clickable quick-reply choices, and (c) link specific
+// products/recipes/blog posts/videos by name so the widget can turn them
+// into rich cards (real page image, or a playable video banner). This
+// single instruction block works across all three providers since it's
+// just plain system-prompt text, not a provider-specific structured-output
+// mode.
 const INTERACTION_INSTRUCTIONS = `
 
 RESPONSE FORMAT RULES (follow these exactly):
 - Use **bold** for product names or key terms. Keep paragraphs short.
 - Use numbered or bulleted lists when presenting multiple choices or steps.
+- When you recommend or mention a SPECIFIC product, recipe, blog post, or video that has its own page/video URL on the site, link it the first time you name it using markdown: [Exact Name](https://full-url). Only do this when you're genuinely confident the URL is real — never invent or guess one. If you're not sure of the exact URL, just mention it by name with no link.
+- If the visitor asks about a whole series or category with multiple distinct items (e.g. "Nino oven products"), include a separate markdown link for EACH distinct item, not just one — the widget displays multiple links as a scrollable card carousel.
 - When it would help the visitor reply quickly, end your ENTIRE response with one line in exactly this format, with nothing after it:
   [[OPTIONS: Option one | Option two | Option three]]
   - Include 2-4 short options (each under 6 words).
@@ -56,6 +62,25 @@ function extractOptions(rawText: string): { reply: string; options: string[] } {
   const reply = rawText.slice(0, match.index).trim();
 
   return { reply, options };
+}
+
+/**
+ * Pulls markdown links — [Title](https://...) — out of the reply so they
+ * can be turned into rich cards, and rewrites the visible text to just the
+ * link's title (the card below carries the actual link, so we don't want
+ * raw "[Title](url)" markdown or a duplicate inline link cluttering the
+ * bubble).
+ */
+function extractLinks(rawText: string): { text: string; links: { title: string; url: string }[] } {
+  const links: { title: string; url: string }[] = [];
+  const LINK_RE = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
+
+  const text = rawText.replace(LINK_RE, (_match, title: string, url: string) => {
+    links.push({ title: title.trim(), url: url.trim() });
+    return title.trim();
+  });
+
+  return { text, links };
 }
 
 export async function POST(req: Request) {
@@ -117,6 +142,7 @@ export async function POST(req: Request) {
       return NextResponse.json({
         reply: `[AI Disabled/No API Key]: Please configure your API key in the dashboard.`,
         options: [],
+        cards: [],
       }, { headers: corsHeaders() });
     }
 
@@ -234,17 +260,32 @@ STRICT GUARDRAILS:
     // to the end visitor — the real error is already logged server-side above.
     if (providerFailed) {
       return NextResponse.json(
-        { reply: "Sorry, I'm having trouble responding right now. Please try again in a moment.", options: [] },
+        { reply: "Sorry, I'm having trouble responding right now. Please try again in a moment.", options: [], cards: [] },
         { headers: corsHeaders() }
       );
     }
 
-    const { reply, options } = extractOptions(aiReply);
+    const { reply: replyWithLinks, options } = extractOptions(aiReply);
+    const { text: reply, links } = extractLinks(replyWithLinks);
 
-    return NextResponse.json({ reply, options }, { headers: corsHeaders() });
+    // Best-effort: fetch real page images / video embeds for any links the
+    // AI included. Capped and time-boxed inside buildLinkCards so a slow or
+    // broken external page can't hang the chat response — if it times out
+    // or fails, that link is just silently dropped from `cards`, the text
+    // reply still goes through.
+    let cards: LinkCard[] = [];
+    if (links.length) {
+      try {
+        cards = await buildLinkCards(links);
+      } catch (cardErr) {
+        console.error('Link card build error:', cardErr);
+      }
+    }
+
+    return NextResponse.json({ reply, options, cards }, { headers: corsHeaders() });
 
   } catch (err) {
     console.error('AI Processing Error:', err);
     return NextResponse.json({ error: 'Server error processing AI message' }, { status: 500, headers: corsHeaders() });
   }
-} 
+}

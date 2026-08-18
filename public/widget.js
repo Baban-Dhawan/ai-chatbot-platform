@@ -214,10 +214,20 @@
           .ilf-msg-bot p:last-child { margin-bottom: 0; }
           .ilf-msg-bot strong { font-weight: 700; }
           .ilf-msg-bot ul, .ilf-msg-bot ol {
-            margin: 0 0 6px 0;
-            padding-left: 18px;
+            margin: 0 0 6px 0 !important;
+            padding-left: 20px !important;
           }
-          .ilf-msg-bot li { margin-bottom: 2px; }
+          .ilf-msg-bot ul {
+            list-style-type: disc !important;
+          }
+          .ilf-msg-bot ol {
+            list-style-type: decimal !important;
+          }
+          .ilf-msg-bot li {
+            display: list-item !important;
+            list-style-position: outside !important;
+            margin-bottom: 2px !important;
+          }
 
           .ilf-reply-options {
             display: flex;
@@ -254,6 +264,140 @@
             cursor: not-allowed !important;
           }
 
+          .ilf-end-btn {
+            background: rgba(255,255,255,0.18);
+            border: none;
+            color: #fff;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 12px;
+            transition: background 0.15s;
+          }
+          .ilf-end-btn:hover { background: rgba(255,255,255,0.3); }
+
+          .ilf-ended-block {
+            text-align: center;
+            margin: 10px 0 4px 0;
+          }
+          .ilf-ended-block p {
+            font-size: 11.5px;
+            color: #94a3b8;
+            margin: 0 0 8px 0;
+          }
+          .ilf-restart-btn {
+            background: ${themeColor};
+            color: #fff;
+            border: none;
+            padding: 7px 14px;
+            border-radius: 16px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+          }
+
+          /* --- Rich cards: product / recipe / blog pages, and video banners --- */
+          .ilf-cards-single {
+            margin: 4px 0 10px 0;
+          }
+          .ilf-cards-slider {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            scroll-snap-type: x proximity;
+            margin: 4px 0 10px 0;
+            padding-bottom: 4px;
+            -webkit-overflow-scrolling: touch;
+          }
+          .ilf-cards-slider::-webkit-scrollbar { height: 5px; }
+          .ilf-cards-slider::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 4px; }
+
+          .ilf-card {
+            display: block;
+            text-decoration: none;
+            background: #fff;
+            border: 1px solid rgba(0,0,0,0.08);
+            border-radius: 10px;
+            overflow: hidden;
+            cursor: pointer;
+            flex-shrink: 0;
+            scroll-snap-align: start;
+          }
+          .ilf-cards-single .ilf-card { width: 100%; }
+          .ilf-cards-slider .ilf-card { width: 148px; }
+
+          .ilf-card-img-wrap {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            background: #eef0f4 url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="%23c7ccd6" stroke-width="1.5" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>') center/28px no-repeat;
+          }
+          .ilf-card-img-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+          }
+          .ilf-card-title {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: ${textColor};
+            padding: 7px 9px;
+            line-height: 1.3;
+          }
+
+          /* Video banner uses a wider 16:9 image with a centered play icon */
+          .ilf-card-video .ilf-card-img-wrap { aspect-ratio: 16 / 9; }
+          .ilf-cards-slider .ilf-card-video { width: 200px; }
+          .ilf-play-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.25);
+          }
+          .ilf-play-overlay svg { width: 40px; height: 40px; }
+
+          .ilf-video-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.75);
+            z-index: 9999999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+          }
+          .ilf-video-modal {
+            position: relative;
+            width: 100%;
+            max-width: 640px;
+            aspect-ratio: 16 / 9;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+          }
+          .ilf-video-modal iframe,
+          .ilf-video-modal video {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+          }
+          .ilf-video-modal-close {
+            position: absolute;
+            top: -34px;
+            right: 0;
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 22px;
+            cursor: pointer;
+            line-height: 1;
+          }
+
           ${customCss}
         `;
         document.head.appendChild(styleElement);
@@ -286,7 +430,7 @@
 
           lines.forEach((line) => {
             const trimmed = line.trim();
-            const bulletMatch = trimmed.match(/^[-*]\s+(.*)/);
+            const bulletMatch = trimmed.match(/^[-*•+]\s+(.*)/);
             const numberedMatch = trimmed.match(/^\d+[.)]\s+(.*)/);
 
             if (bulletMatch) {
@@ -337,6 +481,8 @@
                 messages: state.messages,
                 visitorMessageCount: state.visitorMessageCount,
                 leadPromptResolved: state.leadPromptResolved,
+                isOpen: state.isOpen,
+                ended: state.ended,
                 lastActivity: Date.now(),
               })
             );
@@ -350,9 +496,11 @@
         const isFreshSession = !restored;
 
         const state = {
-          messages: restored ? restored.messages : [{ role: 'bot', text: welcomeMessage }],
+          messages: restored ? restored.messages : [{ role: 'bot', text: welcomeMessage, cards: [] }],
           visitorMessageCount: restored ? restored.visitorMessageCount : 0,
           leadPromptResolved: restored ? restored.leadPromptResolved : false,
+          isOpen: restored ? !!restored.isOpen : false,
+          ended: restored ? !!restored.ended : false,
         };
 
         const container = document.createElement('div');
@@ -365,6 +513,7 @@
               <span>${config.botName || 'Chat Assistant'}</span>
               <div class="ilf-header-actions">
                 ${leadCaptureEnabled ? `<button id="ilf-lead-trigger-${botId}" class="ilf-lead-btn" type="button">Contact Us</button>` : ''}
+                <button id="ilf-end-chat-${botId}" class="ilf-end-btn" type="button">End Chat</button>
                 <button id="ilf-close-${botId}" style="background:none;border:none;color:#fff;cursor:pointer;font-size:16px;">✕</button>
               </div>
             </div>
@@ -401,23 +550,148 @@
         const chatBox = document.getElementById(`ilf-chat-box-${botId}`);
         const triggerBtn = document.getElementById(`ilf-trigger-${botId}`);
         const closeBtn = document.getElementById(`ilf-close-${botId}`);
+        const endChatBtn = document.getElementById(`ilf-end-chat-${botId}`);
         const sendBtn = document.getElementById(`ilf-send-${botId}`);
         const inputField = document.getElementById(`ilf-input-${botId}`);
         const messagesContainer = document.getElementById(`ilf-messages-${botId}`);
         const chatIcon = document.getElementById(`ilf-icon-chat-${botId}`);
         const closeIcon = document.getElementById(`ilf-icon-close-${botId}`);
 
-        function toggleChat() {
-          const isOpen = chatBox.classList.toggle('open');
+        function setOpen(isOpen) {
+          chatBox.classList.toggle('open', isOpen);
           chatIcon.style.display = isOpen ? 'none' : 'block';
           closeIcon.style.display = isOpen ? 'block' : 'none';
+          state.isOpen = isOpen;
+          saveState();
+        }
+
+        function toggleChat() {
+          setOpen(!chatBox.classList.contains('open'));
         }
 
         triggerBtn.addEventListener('click', toggleChat);
         closeBtn.addEventListener('click', toggleChat);
 
+        // Reopen automatically if the visitor had it open before a page
+        // refresh, or if this is a new tab of the same site (localStorage
+        // is shared across tabs of the same origin).
+        if (state.isOpen) setOpen(true);
+
+        // Keep multiple simultaneously-open tabs of the same site in sync:
+        // ending the chat or sending a message in one tab reflects in another.
+        window.addEventListener('storage', (e) => {
+          if (e.key !== STORAGE_KEY || !e.newValue) return;
+          try {
+            const updated = JSON.parse(e.newValue);
+            if (typeof updated.isOpen === 'boolean' && updated.isOpen !== chatBox.classList.contains('open')) {
+              setOpen(updated.isOpen);
+            }
+          } catch (err) {
+            /* ignore malformed storage payloads */
+          }
+        });
+
+        // --- Video modal: opens on card click, autoplays, and is fully torn
+        // down on close so the video reliably stops (removing the iframe/
+        // video element, not just hiding it, is what actually stops playback).
+        function openVideoModal(card) {
+          const backdrop = document.createElement('div');
+          backdrop.className = 'ilf-video-modal-backdrop';
+
+          const modal = document.createElement('div');
+          modal.className = 'ilf-video-modal';
+
+          const closeBtn = document.createElement('button');
+          closeBtn.className = 'ilf-video-modal-close';
+          closeBtn.type = 'button';
+          closeBtn.setAttribute('aria-label', 'Close video');
+          closeBtn.textContent = '✕';
+
+          let player;
+          if (/\.(mp4|webm|ogg)(\?|$)/i.test(card.embedUrl)) {
+            player = document.createElement('video');
+            player.src = card.embedUrl;
+            player.controls = true;
+            player.autoplay = true;
+            player.playsInline = true;
+          } else {
+            player = document.createElement('iframe');
+            player.src = card.embedUrl;
+            player.allow = 'autoplay; encrypted-media; picture-in-picture';
+            player.allowFullscreen = true;
+          }
+
+          modal.appendChild(closeBtn);
+          modal.appendChild(player);
+          backdrop.appendChild(modal);
+          document.body.appendChild(backdrop);
+
+          function close() {
+            // Removing the element (rather than just hiding it) stops
+            // playback immediately for both <iframe> (YouTube/Vimeo) and
+            // <video>, since there's no longer a live media session.
+            backdrop.remove();
+          }
+
+          closeBtn.addEventListener('click', close);
+          backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) close();
+          });
+        }
+
+        function playIconSvg() {
+          return `<svg viewBox="0 0 24 24" fill="white"><circle cx="12" cy="12" r="11" fill="rgba(0,0,0,0.35)"/><path d="M10 8l6 4-6 4V8z" fill="white"/></svg>`;
+        }
+
+        function buildCardEl(card) {
+          const el = document.createElement(card.type === 'video' ? 'div' : 'a');
+          el.className = card.type === 'video' ? 'ilf-card ilf-card-video' : 'ilf-card';
+
+          if (card.type === 'page') {
+            el.href = card.url;
+            el.target = '_blank';
+            el.rel = 'noopener noreferrer';
+          }
+
+          const imgWrap = document.createElement('div');
+          imgWrap.className = 'ilf-card-img-wrap';
+          if (card.image) {
+            const img = document.createElement('img');
+            img.src = card.image;
+            img.alt = card.title || '';
+            img.loading = 'lazy';
+            imgWrap.appendChild(img);
+          }
+          if (card.type === 'video') {
+            const overlay = document.createElement('div');
+            overlay.className = 'ilf-play-overlay';
+            overlay.innerHTML = playIconSvg();
+            imgWrap.appendChild(overlay);
+            el.addEventListener('click', () => openVideoModal(card));
+          }
+
+          const titleEl = document.createElement('div');
+          titleEl.className = 'ilf-card-title';
+          titleEl.textContent = card.title || card.url;
+
+          el.appendChild(imgWrap);
+          el.appendChild(titleEl);
+          return el;
+        }
+
+        // A single result renders as one normal-sized card; multiple results
+        // (e.g. "show me Nino oven products") render as a horizontally
+        // scrollable slider so the visitor can browse and pick one.
+        function renderCards(cards) {
+          if (!cards || !cards.length) return;
+          const wrap = document.createElement('div');
+          wrap.className = cards.length > 1 ? 'ilf-cards-slider' : 'ilf-cards-single';
+          cards.forEach((card) => wrap.appendChild(buildCardEl(card)));
+          messagesContainer.appendChild(wrap);
+        }
+
         // --- Rendering ---
-        function renderBotMessage(text, options, clickable) {
+        function renderBotMessage(text, options, clickable, cards) {
           const wrap = document.createElement('div');
 
           const bubble = document.createElement('div');
@@ -443,6 +717,7 @@
           }
 
           messagesContainer.appendChild(wrap);
+          if (cards && cards.length) renderCards(cards);
         }
 
         function renderUserMessage(text) {
@@ -460,9 +735,13 @@
           if (msg.role === 'user') {
             renderUserMessage(msg.text);
           } else {
-            renderBotMessage(msg.text, msg.options, isLast);
+            renderBotMessage(msg.text, msg.options, isLast, msg.cards);
           }
         });
+
+        if (state.ended) {
+          renderEndedBlock();
+        }
 
         // Static quick-options FAQ shortcuts — only shown at the very start
         // of a brand new conversation (not restored from a previous visit).
@@ -514,6 +793,88 @@
         }
 
         messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+        // --- End Chat + Transcript ---
+        function renderEndedBlock() {
+          if (document.getElementById(`ilf-ended-${botId}`)) return;
+          const block = document.createElement('div');
+          block.id = `ilf-ended-${botId}`;
+          block.className = 'ilf-ended-block';
+          block.innerHTML = `
+            <p>This chat has ended.</p>
+            <button id="ilf-restart-${botId}" type="button" class="ilf-restart-btn">Start New Chat</button>
+          `;
+          messagesContainer.appendChild(block);
+          document.getElementById(`ilf-restart-${botId}`).addEventListener('click', restartChat);
+          messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function buildTranscriptText() {
+          const botLabel = config.botName || 'Assistant';
+          const lines = state.messages.map((m) => {
+            const speaker = m.role === 'user' ? 'You' : botLabel;
+            let entry = `${speaker}: ${m.text}`;
+            if (m.cards && m.cards.length) {
+              entry += '\n' + m.cards.map((c) => `  \u2022 ${c.title}: ${c.url}`).join('\n');
+            }
+            return entry;
+          });
+          const header = `Chat Transcript \u2014 ${botLabel}\n${new Date().toLocaleString()}\n${'='.repeat(40)}\n\n`;
+          return header + lines.join('\n\n') + '\n';
+        }
+
+        function downloadTranscript() {
+          try {
+            const blob = new Blob([buildTranscriptText()], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `chat-transcript-${botId}-${Date.now()}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+          } catch (err) {
+            console.error('Transcript download failed:', err);
+          }
+        }
+
+        function endChat() {
+          if (state.ended) return;
+          const proceed = confirm('End this chat? A transcript will be downloaded for your records.');
+          if (!proceed) return;
+
+          downloadTranscript();
+          state.ended = true;
+          saveState();
+
+          inputField.disabled = true;
+          sendBtn.disabled = true;
+          endChatBtn.style.display = 'none';
+          const leadBtn = document.getElementById(`ilf-lead-trigger-${botId}`);
+          if (leadBtn) leadBtn.style.display = 'none';
+
+          renderEndedBlock();
+        }
+
+        function restartChat() {
+          try {
+            localStorage.removeItem(STORAGE_KEY);
+          } catch (err) {
+            /* ignore */
+          }
+          // Full reload is the simplest reliable way to reset every piece of
+          // widget state (messages, options, ended flag) back to a clean start.
+          location.reload();
+        }
+
+        endChatBtn.addEventListener('click', endChat);
+
+        if (state.ended) {
+          inputField.disabled = true;
+          sendBtn.disabled = true;
+          endChatBtn.style.display = 'none';
+        }
 
         // --- Lead Capture ---
         function formatPhoneAsTyped(value) {
@@ -623,6 +984,7 @@
 
         // --- Sending messages ---
         async function sendMessage(presetText) {
+          if (state.ended) return;
           const text = presetText !== undefined ? presetText : inputField.value.trim();
           if (!text) return;
 
@@ -651,6 +1013,7 @@
 
           let replyText = 'Sorry, something went wrong processing your request.';
           let replyOptions = [];
+          let replyCards = [];
 
           try {
             const res = await fetch(`${baseUrl}/api/chat`, {
@@ -666,13 +1029,14 @@
             const data = await res.json();
             replyText = data.reply || data.error || replyText;
             replyOptions = Array.isArray(data.options) ? data.options : [];
+            replyCards = Array.isArray(data.cards) ? data.cards : [];
           } catch (err) {
             replyText = 'Network error. Could not reach AI engine.';
           }
 
           loadingMsg.remove();
-          renderBotMessage(replyText, replyOptions, true);
-          state.messages.push({ role: 'bot', text: replyText, options: replyOptions });
+          renderBotMessage(replyText, replyOptions, true, replyCards);
+          state.messages.push({ role: 'bot', text: replyText, options: replyOptions, cards: replyCards });
           saveState();
           messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
