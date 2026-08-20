@@ -9,7 +9,7 @@ interface QuickOption {
   answer: string;
 }
 
-type TabKey = 'general' | 'ai' | 'appearance' | 'quickOptions' | 'leadCapture';
+type TabKey = 'general' | 'ai' | 'appearance' | 'quickOptions' | 'leadCapture' | 'help' | 'analytics';
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'general', label: 'General' },
@@ -17,6 +17,8 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: 'appearance', label: 'Appearance' },
   { key: 'quickOptions', label: 'Quick Options' },
   { key: 'leadCapture', label: 'Lead Capture' },
+  { key: 'help', label: 'Help' },
+  { key: 'analytics', label: 'Analytics' },
 ];
 
 export default function BotConfigPage({ params }: { params: Promise<{ botId: string }> }) {
@@ -573,6 +575,20 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
                     <p className="text-[11px] text-slate-400 mt-1">0 = no automatic trigger — only shown via the &ldquo;Open a ticket&rdquo; menu option.</p>
                   </div>
                 </div>
+              </div>
+            )}
+
+            {/* Help TAB */}
+            {activeTab === 'help' && (
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+                <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Help</h2>
+              </div>
+            )}
+
+            {/* Analytic s TAB */}
+            {activeTab === 'analytics' && (
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+                <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Analytics</h2>
               </div>
             )}
           </div>
