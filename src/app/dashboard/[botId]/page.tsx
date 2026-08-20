@@ -267,11 +267,8 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
             <Link href={`/dashboard/${botId}/chats`} className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 font-semibold text-xs rounded-lg transition-colors">
               Chats
             </Link>
-            <Link href={`/dashboard/${botId}/products`} className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 font-semibold text-xs rounded-lg transition-colors">
-              Products
-            </Link>
             <Link href={`/dashboard/${botId}/leads`} className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 font-semibold text-xs rounded-lg transition-colors">
-              Leads
+              Leads/Tickets
             </Link>
             <button
               onClick={handleSave}
