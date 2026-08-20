@@ -33,7 +33,7 @@ export async function GET(req: Request) {
     const { data, error } = await supabase
       .from('bots')
       .select(
-        'id, bot_name, welcome_message, quick_options, theme_color, text_color, bg_color, position, padding, icon_padding, custom_css, session_timeout, bot_active, ai_enabled, lead_capture_enabled, lead_capture_prompt, lead_capture_trigger_count'
+        'id, bot_name, welcome_message, quick_options, theme_color, text_color, bg_color, position, padding, icon_padding, custom_css, session_timeout, bot_active, ai_enabled, lead_capture_enabled, lead_capture_prompt, lead_capture_trigger_count, pre_chat_form_enabled, logo_url'
       )
       .eq('id', botId)
       .single();
@@ -63,6 +63,8 @@ export async function GET(req: Request) {
       leadCaptureEnabled: data.lead_capture_enabled,
       leadCapturePrompt: data.lead_capture_prompt,
       leadCaptureTriggerCount: data.lead_capture_trigger_count,
+      preChatFormEnabled: data.pre_chat_form_enabled,
+      logoUrl: data.logo_url,
     };
 
     return NextResponse.json(config, { status: 200, headers: corsHeaders() });
@@ -101,6 +103,9 @@ export async function POST(req: Request) {
       leadCapturePrompt,
       leadCaptureTriggerCount,
       notificationEmail,
+      preChatFormEnabled,
+      logoUrl,
+      faviconUrl,
     } = body;
 
     if (!botId) {
@@ -133,6 +138,9 @@ export async function POST(req: Request) {
           lead_capture_prompt: leadCapturePrompt,
           lead_capture_trigger_count: leadCaptureTriggerCount,
           notification_email: notificationEmail,
+          pre_chat_form_enabled: preChatFormEnabled,
+          logo_url: logoUrl,
+          favicon_url: faviconUrl,
           updated_at: new Date().toISOString(),
         },
         { onConflict: 'id' }

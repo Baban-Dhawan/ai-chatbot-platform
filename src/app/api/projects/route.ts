@@ -61,7 +61,8 @@ export async function POST(req: Request) {
       .insert({
         id: newBotId,
         bot_name: botName,
-        welcome_message: 'Hello! How can I help you today?',
+        welcome_message:
+          "Hi {name}! You're speaking with our AI Agent. I can help with most questions right away, but if I can't resolve it, I'll make sure to connect you to our support team.",
         quick_options: [],
         theme_color: '#4F46E5',
         text_color: '#1E293B',

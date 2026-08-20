@@ -85,7 +85,16 @@ function extractLinks(rawText: string): { text: string; links: { title: string; 
 
 export async function POST(req: Request) {
   try {
-    const { botId, message, sessionId, history } = await req.json();
+    const {
+      botId,
+      message,
+      sessionId,
+      history,
+      visitorName,
+      visitorEmail,
+      visitorPhone,
+      persist,
+    } = await req.json();
 
     if (!botId || !message) {
       return NextResponse.json({ error: 'Bot ID and message are required' }, { status: 400, headers: corsHeaders() });
@@ -282,10 +291,85 @@ STRICT GUARDRAILS:
       }
     }
 
+    // Persist the conversation, if the visitor has a session id and hasn't
+    // opted out (e.g. via the "just testing?" prompt). Best-effort and never
+    // allowed to affect the chat response — a logging failure shouldn't
+    // break the visitor's actual conversation.
+    if (sessionId && persist !== false) {
+      try {
+        await persistTurn({
+          botId,
+          sessionId,
+          visitorName,
+          visitorEmail,
+          visitorPhone,
+          userText: message,
+          assistantText: reply,
+        });
+      } catch (persistErr) {
+        console.error('Conversation persistence error:', persistErr);
+      }
+    }
+
     return NextResponse.json({ reply, options, cards }, { headers: corsHeaders() });
 
   } catch (err) {
     console.error('AI Processing Error:', err);
     return NextResponse.json({ error: 'Server error processing AI message' }, { status: 500, headers: corsHeaders() });
   }
+}
+
+/**
+ * Finds or creates the conversation row for this bot+session, updates the
+ * visitor identity (once known) and last_message_at, and appends the two
+ * new messages (visitor + assistant) to it.
+ */
+async function persistTurn(params: {
+  botId: string;
+  sessionId: string;
+  visitorName?: string;
+  visitorEmail?: string;
+  visitorPhone?: string;
+  userText: string;
+  assistantText: string;
+}) {
+  const { botId, sessionId, visitorName, visitorEmail, visitorPhone, userText, assistantText } = params;
+
+  const { data: existing } = await supabase
+    .from('conversations')
+    .select('id, visitor_name, visitor_email, visitor_phone')
+    .eq('bot_id', botId)
+    .eq('session_id', sessionId)
+    .maybeSingle();
+
+  let conversationId: string;
+
+  if (existing) {
+    conversationId = existing.id;
+    const updates: Record<string, unknown> = { last_message_at: new Date().toISOString() };
+    if (visitorName && !existing.visitor_name) updates.visitor_name = visitorName;
+    if (visitorEmail && !existing.visitor_email) updates.visitor_email = visitorEmail;
+    if (visitorPhone && !existing.visitor_phone) updates.visitor_phone = visitorPhone;
+    await supabase.from('conversations').update(updates).eq('id', conversationId);
+  } else {
+    const { data: created, error: createError } = await supabase
+      .from('conversations')
+      .insert({
+        bot_id: botId,
+        session_id: sessionId,
+        visitor_name: visitorName || null,
+        visitor_email: visitorEmail || null,
+        visitor_phone: visitorPhone || null,
+      })
+      .select('id')
+      .single();
+
+    if (createError || !created) throw createError;
+    conversationId = created.id;
+  }
+
+  await supabase.from('messages').insert([
+    { conversation_id: conversationId, role: 'user', content: userText },
+    { conversation_id: conversationId, role: 'assistant', content: assistantText },
+  ]);
 }

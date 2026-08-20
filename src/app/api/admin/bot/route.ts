@@ -49,6 +49,9 @@ export async function GET(req: Request) {
     leadCapturePrompt: data.lead_capture_prompt,
     leadCaptureTriggerCount: data.lead_capture_trigger_count,
     notificationEmail: data.notification_email,
+    preChatFormEnabled: data.pre_chat_form_enabled,
+    logoUrl: data.logo_url,
+    faviconUrl: data.favicon_url,
   };
 
   return NextResponse.json(config, { status: 200 });

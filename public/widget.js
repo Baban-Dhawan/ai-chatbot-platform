@@ -35,6 +35,7 @@
           config.leadCapturePrompt || "Want us to follow up? Leave your details and we'll get back to you.";
         const leadCaptureTriggerCount = Number(config.leadCaptureTriggerCount) || 0;
         const sessionTimeoutMinutes = Number(config.sessionTimeout) || 30;
+        const preChatFormEnabled = !!config.preChatFormEnabled;
 
         // Check if options are present to initially disable input fields
         const hasOptions = quickOptions.length > 0;
@@ -103,10 +104,126 @@
             align-items: center;
           }
 
-          .ilf-header-actions {
+          .ilf-header-brand {
             display: flex;
             align-items: center;
             gap: 8px;
+            min-width: 0;
+          }
+
+          .ilf-header-brand img {
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            object-fit: cover;
+            flex-shrink: 0;
+          }
+
+          .ilf-header-brand span {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+
+          .ilf-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            position: relative;
+          }
+
+          .ilf-icon-btn {
+            background: none;
+            border: none;
+            color: #fff;
+            cursor: pointer;
+            font-size: 15px;
+            padding: 4px 6px;
+            line-height: 1;
+            border-radius: 6px;
+            transition: background 0.15s;
+          }
+
+          .ilf-icon-btn:hover {
+            background: rgba(255,255,255,0.18);
+          }
+
+          .ilf-menu-dropdown {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 6px;
+            background: #fff;
+            color: #1e293b;
+            border-radius: 10px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+            border: 1px solid rgba(0,0,0,0.06);
+            min-width: 170px;
+            overflow: hidden;
+            z-index: 10;
+            display: none;
+          }
+
+          .ilf-menu-dropdown.open {
+            display: block;
+          }
+
+          .ilf-menu-item {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background: none;
+            border: none;
+            padding: 10px 14px;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: #1e293b;
+            cursor: pointer;
+          }
+
+          .ilf-menu-item:hover {
+            background: #f1f5f9;
+          }
+
+          .ilf-menu-item + .ilf-menu-item {
+            border-top: 1px solid #f1f5f9;
+          }
+
+          .ilf-widget-wrapper.ilf-expanded .ilf-chat-window {
+            position: fixed !important;
+            top: 5vh !important;
+            left: 50% !important;
+            bottom: auto !important;
+            right: auto !important;
+            transform: translateX(-50%);
+            width: min(480px, 92vw) !important;
+            height: 90vh !important;
+            max-height: 800px;
+          }
+
+          .ilf-expand-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.35);
+            z-index: 999998;
+            display: none;
+          }
+
+          .ilf-widget-wrapper.ilf-expanded .ilf-expand-backdrop {
+            display: block;
+          }
+
+          .ilf-pre-chat-form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 4px 2px 12px 2px;
+          }
+
+          .ilf-pre-chat-form p {
+            margin: 0 0 2px 0;
+            font-size: 13px;
+            color: ${textColor};
           }
 
           .ilf-lead-btn {
@@ -541,6 +658,10 @@
                 leadPromptResolved: state.leadPromptResolved,
                 isOpen: state.isOpen,
                 ended: state.ended,
+                sessionId: state.sessionId,
+                visitorIdentity: state.visitorIdentity,
+                persistChat: state.persistChat,
+                testingPromptAnswered: state.testingPromptAnswered,
                 lastActivity: Date.now(),
               })
             );
@@ -548,6 +669,20 @@
             // localStorage unavailable (private browsing, quota, etc.) — chat
             // still works, it just won't persist across a refresh.
           }
+        }
+
+        function createSessionId() {
+          if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+          return `sid_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+        }
+
+        // Replaces the {name} placeholder in the welcome message with the
+        // visitor's captured first name, or a friendly fallback if unknown.
+        function substituteName(text) {
+          const first = state.visitorIdentity && state.visitorIdentity.name
+            ? state.visitorIdentity.name.trim().split(/\s+/)[0]
+            : '';
+          return text.replace(/\{name\}/g, first || 'there');
         }
 
         const restored = loadStoredState();
@@ -559,7 +694,18 @@
           leadPromptResolved: restored ? restored.leadPromptResolved : false,
           isOpen: restored ? !!restored.isOpen : false,
           ended: restored ? !!restored.ended : false,
+          sessionId: restored && restored.sessionId ? restored.sessionId : createSessionId(),
+          visitorIdentity: restored ? restored.visitorIdentity || null : null,
+          persistChat: restored && typeof restored.persistChat === 'boolean' ? restored.persistChat : true,
+          testingPromptAnswered: restored ? !!restored.testingPromptAnswered : false,
         };
+        let sessionId = state.sessionId;
+
+        // Apply the {name} substitution to a freshly-created welcome message
+        // now that we know whether a visitor identity is already on file.
+        if (isFreshSession) {
+          state.messages[0].text = substituteName(state.messages[0].text);
+        }
 
         const container = document.createElement('div');
         container.id = `ilf-widget-container-${botId}`;
@@ -568,11 +714,19 @@
         container.innerHTML = `
           <div id="ilf-chat-box-${botId}" class="ilf-chat-window">
             <div class="ilf-chat-header">
-              <span>${config.botName || 'Chat Assistant'}</span>
+              <div class="ilf-header-brand">
+                ${config.logoUrl ? `<img src="${config.logoUrl}" alt="" />` : ''}
+                <span>${config.botName || 'Chat Assistant'}</span>
+              </div>
               <div class="ilf-header-actions">
-                ${leadCaptureEnabled ? `<button id="ilf-lead-trigger-${botId}" class="ilf-lead-btn" type="button">Contact Us</button>` : ''}
-                <button id="ilf-end-chat-${botId}" class="ilf-end-btn" type="button">End Chat</button>
-                <button id="ilf-close-${botId}" style="background:none;border:none;color:#fff;cursor:pointer;font-size:16px;">✕</button>
+                <button id="ilf-menu-toggle-${botId}" class="ilf-icon-btn" type="button" title="More options">⋯</button>
+                <button id="ilf-minimize-${botId}" class="ilf-icon-btn" type="button" title="Minimize">&#95;</button>
+                <div id="ilf-menu-dropdown-${botId}" class="ilf-menu-dropdown">
+                  <button id="ilf-menu-expand-${botId}" class="ilf-menu-item" type="button">Expand window</button>
+                  <button id="ilf-menu-transcript-${botId}" class="ilf-menu-item" type="button">Download transcript</button>
+                  <button id="ilf-menu-ticket-${botId}" class="ilf-menu-item" type="button">Open a ticket</button>
+                  <button id="ilf-menu-end-${botId}" class="ilf-menu-item" type="button">End chat</button>
+                </div>
               </div>
             </div>
             <div style="flex: 1; padding: 12px; overflow-y: auto;" id="ilf-messages-${botId}"></div>
@@ -607,8 +761,13 @@
         // Bind Elements
         const chatBox = document.getElementById(`ilf-chat-box-${botId}`);
         const triggerBtn = document.getElementById(`ilf-trigger-${botId}`);
-        const closeBtn = document.getElementById(`ilf-close-${botId}`);
-        const endChatBtn = document.getElementById(`ilf-end-chat-${botId}`);
+        const minimizeBtn = document.getElementById(`ilf-minimize-${botId}`);
+        const menuToggleBtn = document.getElementById(`ilf-menu-toggle-${botId}`);
+        const menuDropdown = document.getElementById(`ilf-menu-dropdown-${botId}`);
+        const menuExpandBtn = document.getElementById(`ilf-menu-expand-${botId}`);
+        const menuTranscriptBtn = document.getElementById(`ilf-menu-transcript-${botId}`);
+        const menuTicketBtn = document.getElementById(`ilf-menu-ticket-${botId}`);
+        const menuEndBtn = document.getElementById(`ilf-menu-end-${botId}`);
         const sendBtn = document.getElementById(`ilf-send-${botId}`);
         const inputField = document.getElementById(`ilf-input-${botId}`);
         const messagesContainer = document.getElementById(`ilf-messages-${botId}`);
@@ -624,12 +783,26 @@
         }
 
         function toggleChat() {
-          registerActivity();
           setOpen(!chatBox.classList.contains('open'));
         }
 
         triggerBtn.addEventListener('click', toggleChat);
-        closeBtn.addEventListener('click', toggleChat);
+        minimizeBtn.addEventListener('click', toggleChat);
+
+        menuToggleBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          menuDropdown.classList.toggle('open');
+        });
+        document.addEventListener('click', (e) => {
+          if (!menuDropdown.contains(e.target) && e.target !== menuToggleBtn) {
+            menuDropdown.classList.remove('open');
+          }
+        });
+
+        menuExpandBtn.addEventListener('click', () => {
+          menuDropdown.classList.remove('open');
+          container.classList.toggle('ilf-expanded');
+        });
 
         // Reopen automatically if the visitor had it open before a page
         // refresh, or if this is a new tab of the same site (localStorage
@@ -849,7 +1022,6 @@
               const label = btn.textContent;
               const answer = btn.getAttribute('data-answer');
 
-              registerActivity();
 
               // Hide the entire quick-options box the instant any option is
               // clicked, so the other choices are removed, not just disabled.
@@ -881,49 +1053,109 @@
           });
         }
 
-        // --- Auto-clear on inactivity ---
-        // If the visitor stops using the chat for a few minutes, the
-        // conversation quietly resets itself back to a fresh start (cleared
-        // from localStorage and re-rendered in place) — no page reload
-        // needed. This is separate from sessionTimeoutMinutes above, which
-        // only checks staleness once, on page load; this timer actively
-        // clears an idle conversation while the page stays open.
-        const INACTIVITY_CLEAR_MS = 3 * 60 * 1000; // 2–3 minutes of no activity
-        let inactivityTimer = null;
-
-        function registerActivity() {
-          if (inactivityTimer) clearTimeout(inactivityTimer);
-          inactivityTimer = setTimeout(() => {
-            resetConversationState();
-          }, INACTIVITY_CLEAR_MS);
-        }
-
         // Render full stored/initial history. Only the LAST bot message's
         // options (if any) are rendered as clickable — earlier ones have
         // already been acted on or superseded by the conversation moving on.
-        state.messages.forEach((msg, i) => {
-          const isLast = i === state.messages.length - 1;
-          if (msg.role === 'user') {
-            renderUserMessage(msg.text);
-          } else {
-            renderBotMessage(msg.text, msg.options, isLast, msg.cards);
+        function renderConversationHistory() {
+          state.messages.forEach((msg, i) => {
+            const isLast = i === state.messages.length - 1;
+            if (msg.role === 'user') {
+              renderUserMessage(msg.text);
+            } else {
+              renderBotMessage(msg.text, msg.options, isLast, msg.cards);
+            }
+          });
+
+          if (state.ended) {
+            renderEndedBlock();
           }
-        });
 
-        if (state.ended) {
-          renderEndedBlock();
+          // Static quick-options FAQ shortcuts — only shown at the very start
+          // of a brand new conversation (not restored from a previous visit).
+          if (isFreshSession && hasOptions) {
+            renderQuickOptions();
+          }
+
+          messagesContainer.scrollTop = messagesContainer.scrollHeight;
         }
 
-        // Static quick-options FAQ shortcuts — only shown at the very start
-        // of a brand new conversation (not restored from a previous visit).
-        if (isFreshSession && hasOptions) {
-          renderQuickOptions();
+        // --- Pre-chat identity capture ---
+        // When enabled, a brand-new visitor must provide name/email/phone
+        // before the conversation begins — captured as a soft lead right
+        // away (in case they abandon before finishing), and used to
+        // personalize the welcome message via {name}.
+        function renderPreChatForm() {
+          const wrap = document.createElement('div');
+          wrap.className = 'ilf-pre-chat-form';
+          wrap.innerHTML = `
+            <p>Before we get started, could you share a few details?</p>
+            <input type="text" class="ilf-lead-input" id="ilf-pre-name-${botId}" placeholder="Your name" />
+            <input type="email" class="ilf-lead-input" id="ilf-pre-email-${botId}" placeholder="Your email" />
+            <input type="tel" class="ilf-lead-input" id="ilf-pre-phone-${botId}" placeholder="Phone, e.g. +1 (555) 123-4567" />
+            <button type="button" class="ilf-lead-submit" id="ilf-pre-submit-${botId}">Start chat</button>
+          `;
+          messagesContainer.appendChild(wrap);
+
+          const nameInput = document.getElementById(`ilf-pre-name-${botId}`);
+          const emailInput = document.getElementById(`ilf-pre-email-${botId}`);
+          const phoneInput = document.getElementById(`ilf-pre-phone-${botId}`);
+          const submitBtn = document.getElementById(`ilf-pre-submit-${botId}`);
+
+          phoneInput.addEventListener('input', (e) => {
+            const atEnd = e.target.selectionStart === e.target.value.length;
+            e.target.value = formatPhoneAsTyped(e.target.value);
+            if (atEnd) e.target.setSelectionRange(e.target.value.length, e.target.value.length);
+          });
+
+          submitBtn.addEventListener('click', async () => {
+            const name = nameInput.value.trim();
+            const email = emailInput.value.trim();
+            const phone = phoneInput.value.trim();
+
+            if (!name || !email || !phone) {
+              alert('Please fill in your name, email, and phone to continue.');
+              return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Starting...';
+
+            state.visitorIdentity = { name, email, phone };
+            state.messages[0].text = substituteName(welcomeMessage);
+            saveState();
+
+            // Best-effort soft-lead capture right away, so the contact info
+            // is on file even if the visitor abandons the chat immediately
+            // after. Never blocks the chat from starting.
+            try {
+              await fetch(`${baseUrl}/api/leads`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  botId,
+                  name,
+                  email,
+                  phone,
+                  message: '(Captured automatically when the visitor started a chat)',
+                  sourceUrl: window.location.href,
+                }),
+              });
+            } catch (err) {
+              /* non-blocking */
+            }
+
+            wrap.remove();
+            renderConversationHistory();
+          });
         }
 
-        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        const needsPreChatForm = preChatFormEnabled && !state.visitorIdentity;
 
-        // Start the inactivity clock now that the widget is fully set up.
-        registerActivity();
+        if (needsPreChatForm) {
+          renderPreChatForm();
+        } else {
+          renderConversationHistory();
+        }
 
         // --- End Chat + Transcript ---
         function renderEndedBlock() {
@@ -987,17 +1219,14 @@
 
           inputField.disabled = true;
           sendBtn.disabled = true;
-          endChatBtn.style.display = 'none';
-          const leadBtn = document.getElementById(`ilf-lead-trigger-${botId}`);
-          if (leadBtn) leadBtn.style.display = 'none';
-
-          if (inactivityTimer) clearTimeout(inactivityTimer);
+          menuEndBtn.disabled = true;
+          menuTicketBtn.disabled = true;
 
           renderEndedBlock();
         }
 
         // Resets the widget back to a brand-new conversation, in place —
-        // used by both "Start New Chat" and the inactivity auto-clear.
+        // used by "Start New Chat" after a chat has ended.
         // Deliberately never calls location.reload(): the visitor stays on
         // the same page/queue, only the chat contents reset.
         function resetConversationState() {
@@ -1007,39 +1236,53 @@
             /* ignore */
           }
 
-          state.messages = [{ role: 'bot', text: welcomeMessage, cards: [] }];
+          sessionId = createSessionId();
+          state.sessionId = sessionId;
+          state.messages = [{ role: 'bot', text: substituteName(welcomeMessage), cards: [] }];
           state.visitorMessageCount = 0;
           state.leadPromptResolved = false;
           state.ended = false;
+          state.persistChat = true;
+          state.testingPromptAnswered = false;
 
           // Wipe and rebuild the conversation area — this also removes the
           // "This chat has ended" block along with everything else.
           messagesContainer.innerHTML = '';
-          renderBotMessage(welcomeMessage, [], false, []);
+          renderBotMessage(state.messages[0].text, [], false, []);
           renderQuickOptions();
           messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
           // Restore controls that get hidden/disabled once a chat ends.
           inputField.disabled = false;
           sendBtn.disabled = false;
-          endChatBtn.style.display = '';
-          const leadBtn = document.getElementById(`ilf-lead-trigger-${botId}`);
-          if (leadBtn) leadBtn.style.display = '';
+          menuEndBtn.disabled = false;
+          menuTicketBtn.disabled = false;
 
           saveState();
-          registerActivity();
         }
 
         function restartChat() {
           resetConversationState();
         }
 
-        endChatBtn.addEventListener('click', endChat);
+        menuEndBtn.addEventListener('click', () => {
+          menuDropdown.classList.remove('open');
+          endChat();
+        });
+        menuTranscriptBtn.addEventListener('click', () => {
+          menuDropdown.classList.remove('open');
+          downloadTranscript();
+        });
+        menuTicketBtn.addEventListener('click', () => {
+          menuDropdown.classList.remove('open');
+          showLeadForm();
+        });
 
         if (state.ended) {
           inputField.disabled = true;
           sendBtn.disabled = true;
-          endChatBtn.style.display = 'none';
+          menuEndBtn.disabled = true;
+          menuTicketBtn.disabled = true;
         }
 
         // --- Lead Capture ---
@@ -1056,7 +1299,7 @@
         }
 
         function showLeadForm() {
-          if (state.leadPromptResolved || !leadCaptureEnabled) return;
+          if (state.leadPromptResolved) return;
           if (document.getElementById(`ilf-lead-form-${botId}`)) return;
 
           const formWrapper = document.createElement('div');
@@ -1088,14 +1331,12 @@
           });
 
           cancelBtn.addEventListener('click', () => {
-            registerActivity();
             formWrapper.remove();
             state.leadPromptResolved = true;
             saveState();
           });
 
           submitBtn.addEventListener('click', async () => {
-            registerActivity();
             const name = nameInput.value.trim();
             const email = emailInput.value.trim();
             const phone = phoneInput.value.trim();
@@ -1143,26 +1384,61 @@
           });
         }
 
-        if (leadCaptureEnabled) {
-          const leadTriggerBtn = document.getElementById(`ilf-lead-trigger-${botId}`);
-          if (leadTriggerBtn) {
-            leadTriggerBtn.addEventListener('click', () => {
-              registerActivity();
-              showLeadForm();
-            });
-          }
-        }
-
         // --- Sending messages ---
+        const TESTING_RE = /^(test|testing)([\s.!]+(test|testing))*[\s.!]*$/i;
+
         async function sendMessage(presetText) {
           if (state.ended) return;
           const text = presetText !== undefined ? presetText : inputField.value.trim();
           if (!text) return;
 
-          registerActivity();
+          // If the very first thing a visitor sends looks like a test
+          // message ("test", "testing testing", etc.), ask once whether
+          // this conversation should actually be saved before proceeding.
+          const isFirstRealMessage = state.messages.filter((m) => m.role === 'user').length === 0;
+          if (isFirstRealMessage && !state.testingPromptAnswered && TESTING_RE.test(text)) {
+            state.testingPromptAnswered = true;
+            saveState();
 
-          const optBox = document.getElementById(`ilf-options-container-${botId}`);
-          if (optBox) optBox.style.display = 'none';
+            const optBox = document.getElementById(`ilf-options-container-${botId}`);
+            if (optBox) optBox.style.display = 'none';
+
+            renderUserMessage(text);
+            state.messages.push({ role: 'user', text });
+            saveState();
+            if (presetText === undefined) inputField.value = '';
+
+            const askText = "Looks like you might just be testing things out — want me to save this conversation afterward?";
+            const wrap = document.createElement('div');
+            const bubble = document.createElement('div');
+            bubble.className = 'ilf-msg-bot';
+            bubble.innerHTML = formatMessage(askText);
+            wrap.appendChild(bubble);
+
+            const optWrap = document.createElement('div');
+            optWrap.className = 'ilf-reply-options';
+            ['Yes, save it', "No, don't save it"].forEach((label) => {
+              const btn = document.createElement('button');
+              btn.className = 'ilf-option-btn';
+              btn.type = 'button';
+              btn.textContent = label;
+              btn.addEventListener('click', () => {
+                optWrap.style.display = 'none';
+                state.persistChat = label.startsWith('Yes');
+                state.visitorMessageCount += 1;
+                saveState();
+                renderUserMessage(label);
+                // Now actually process the original "testing" message as a
+                // real chat turn, now that we know whether to persist it.
+                sendMessageToApi(text);
+              });
+              optWrap.appendChild(btn);
+            });
+            wrap.appendChild(optWrap);
+            messagesContainer.appendChild(wrap);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            return;
+          }
 
           renderUserMessage(text);
           state.messages.push({ role: 'user', text });
@@ -1172,6 +1448,17 @@
           if (presetText === undefined) inputField.value = '';
           messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
+          const optBox = document.getElementById(`ilf-options-container-${botId}`);
+          if (optBox) optBox.style.display = 'none';
+
+          await sendMessageToApi(text);
+        }
+
+        // Actually calls /api/chat and renders the reply. Split out from
+        // sendMessage() so the "just testing?" flow can answer the prompt
+        // first and then still get a real AI reply for the original message,
+        // without re-triggering the testing check a second time.
+        async function sendMessageToApi(text) {
           const loadingMsg = document.createElement('div');
           loadingMsg.className = 'ilf-msg-bot';
           loadingMsg.textContent = 'Thinking...';
@@ -1196,6 +1483,11 @@
                 botId: botId,
                 message: text,
                 history: history,
+                sessionId: state.sessionId,
+                visitorName: state.visitorIdentity ? state.visitorIdentity.name : undefined,
+                visitorEmail: state.visitorIdentity ? state.visitorIdentity.email : undefined,
+                visitorPhone: state.visitorIdentity ? state.visitorIdentity.phone : undefined,
+                persist: state.persistChat,
               }),
             });
 
@@ -1229,7 +1521,6 @@
             sendMessage();
           }
         });
-        inputField.addEventListener('input', registerActivity);
       });
   }
 
