@@ -83,19 +83,19 @@ export default function LoginPage() {
             {/* Card Header */}
             <div className="px-6 pb-5 pt-7 sm:px-8 sm:pt-8">
 
-             <div className="flex items-center gap-3 mb-5 justify-center">
+             <div className="flex items-center gap-4 mb-8 mt-2 justify-center">
             {/* Logo */}
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 shadow-lg shadow-indigo-500/20">
-              <Bot className="h-5 w-5 text-white" />
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 shadow-lg shadow-indigo-500/20">
+              <Bot className="h-7 w-7 text-white" />
             </div>
 
             {/* Brand */}
             <div>
-              <div className="text-sm font-bold tracking-tight text-slate-900">
+              <div className="text-m font-bold tracking-tight text-slate-900">
                 Chatbot Studio
               </div>
 
-              <div className="hidden text-[10px] font-medium text-slate-400 sm:block">
+              <div className="hidden text-[11px] font-medium text-slate-400 sm:block">
                 AI Assistant Platform
               </div>
             </div>
