@@ -274,13 +274,6 @@ export default function ChatsPage({
                 {/* Card bottom */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    {/* Total Chat */}
-                    <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[10px] font-bold">
-                      <MessageSquare className="w-3 h-3" />
-
-                      Total Chat:{' '}
-                      {conversation.message_count ?? '—'}
-                    </span>
 
                     {conversation.visitor_phone && (
                       <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500">
@@ -385,11 +378,6 @@ export default function ChatsPage({
 
             {/* Footer */}
             <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
-              <div className="text-[10px] text-slate-400">
-                Total Chat:{' '}
-                {messages.length}
-              </div>
-
               <button
                 type="button"
                 onClick={() => setOpenConversation(null)}
