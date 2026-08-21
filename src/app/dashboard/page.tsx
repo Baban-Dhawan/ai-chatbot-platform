@@ -161,28 +161,49 @@ export default function DashboardPage() {
       {/* =========================================================
           TOP NAVIGATION
       ========================================================= */}
-      <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-slate-200/70">
-        <div className="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          {/* Brand */}
+      <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
+        <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-              <Bot className="w-5 h-5 text-white" />
-            </div>
-
-            <div>
-              <div className="font-bold text-sm text-slate-900">
-                Chatbot Studio
+            <Link
+              href="/dashboard"
+              className="flex items-center gap-3"
+            >
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 shadow-lg shadow-indigo-500/20">
+                <Bot className="h-5 w-5 text-white" />
               </div>
 
-              <div className="hidden sm:block text-[10px] text-slate-400">
-                AI Assistant Platform
+              <div>
+                <div className="text-sm font-bold tracking-tight text-slate-900">
+                  Chatbot Studio
+                </div>
+
+                <div className="hidden text-[10px] font-medium text-slate-400 sm:block">
+                  AI Assistant Platform
+                </div>
               </div>
+            </Link>
+
+            <div className="mx-2 hidden h-5 w-px bg-slate-200 sm:block" />
+
+            <div className="hidden items-center gap-2 text-xs text-slate-400 sm:flex">
+              <Link
+                href="/dashboard"
+                className="hover:text-slate-700"
+              >
+                Dashboard
+              </Link>
+
+              <span>/</span>
+
+              <span className="font-medium text-slate-600">
+                {botName}
+              </span>
             </div>
           </div>
 
-          {/* Navigation Actions */}
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={async () => {
                 await fetch('/api/auth/logout', {
                   method: 'POST',
@@ -191,9 +212,9 @@ export default function DashboardPage() {
                 router.push('/');
               }}
               title="Log out"
-              className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 hover:text-slate-800"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="h-4 w-4" />
             </button>
           </div>
         </div>
@@ -202,7 +223,7 @@ export default function DashboardPage() {
       {/* =========================================================
           MAIN
       ========================================================= */}
-      <main className="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8 py-8">
+      <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         {/* =======================================================
             PAGE HEADER
         ======================================================= */}
