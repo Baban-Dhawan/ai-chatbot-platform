@@ -425,7 +425,7 @@ export default function DashboardPage() {
                     title="Delete project"
                     className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer shrink-0"
                   >
-                    <MoreHorizontal className="w-4 h-4" />
+                    <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
 
