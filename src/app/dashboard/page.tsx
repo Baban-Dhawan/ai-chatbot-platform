@@ -719,27 +719,8 @@ export default function DashboardPage() {
                     disabled={creating}
                   />
 
-                  {siteUrl.trim() && (
-                    <a
-                      href={getSiteHref(siteUrl)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title={`Open ${siteUrl}`}
-                      onClick={(e) =>
-                        e.stopPropagation()
-                      }
-                      className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-indigo-50 hover:text-indigo-600"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
-                  )}
                 </div>
 
-                <p className="mt-5 text-[9px] text-slate-400">
-                  The website URL will be saved with this
-                  project and can be changed later from the
-                  bot configuration page.
-                </p>
               </div>
 
               {/* Footer */}
