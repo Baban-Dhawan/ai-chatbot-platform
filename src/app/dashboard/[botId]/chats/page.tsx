@@ -118,7 +118,7 @@ export default function ChatsPage({
       </div>
 
       {/* Top Navigation */}
-      <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-slate-200/70">
+      <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
         <div className="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           {/* Brand */}
           <div className="flex items-center gap-3">
@@ -148,7 +148,7 @@ export default function ChatsPage({
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8 py-8">
+      <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         {/* Page Header */}
         <div className="mb-8">
           <div className="flex items-center gap-2 mb-2">
