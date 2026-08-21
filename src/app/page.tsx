@@ -99,6 +99,7 @@ export default function LoginPage() {
                 AI Assistant Platform
               </div>
             </div>
+            </div>
 
               <h1 className="text-xl font-bold tracking-tight text-slate-900">
                 Welcome back
