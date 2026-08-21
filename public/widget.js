@@ -32,15 +32,15 @@
            CONFIG
         ============================================================ */
 
-        const themeColor = config.themeColor || '#4F46E5';
-        const textColor = config.textColor || '#0F172A';
+        const themeColor = config.themeColor || '#6366F1';
+        const textColor = config.textColor || '#172033';
         const bgColor = config.bgColor || '#FFFFFF';
 
         const position = config.position || 'bottom-right';
 
         const padding = config.padding
           ? `${config.padding}px`
-          : '0px';
+          : '14px';
 
         const iconPadding = config.iconPadding
           ? `${config.iconPadding}px`
@@ -52,10 +52,7 @@
           config.welcomeMessage ||
           'Hello! How can I help you today?';
 
-        const quickOptions =
-          Array.isArray(config.quickOptions)
-            ? config.quickOptions
-            : [];
+        const quickOptions = config.quickOptions || [];
 
         const leadCaptureEnabled =
           !!config.leadCaptureEnabled;
@@ -79,34 +76,22 @@
            POSITION
         ============================================================ */
 
-        let posStyles = `
-          bottom: 24px;
-          right: 24px;
-          align-items: flex-end;
-        `;
+        let posStyles =
+          'bottom:24px;right:24px;flex-direction:column;align-items:flex-end;';
 
         if (position === 'bottom-left') {
-          posStyles = `
-            bottom: 24px;
-            left: 24px;
-            align-items: flex-start;
-          `;
+          posStyles =
+            'bottom:24px;left:24px;flex-direction:column;align-items:flex-start;';
         }
 
         if (position === 'top-right') {
-          posStyles = `
-            top: 24px;
-            right: 24px;
-            align-items: flex-end;
-          `;
+          posStyles =
+            'top:24px;right:24px;flex-direction:column-reverse;align-items:flex-end;';
         }
 
         if (position === 'top-left') {
-          posStyles = `
-            top: 24px;
-            left: 24px;
-            align-items: flex-start;
-          `;
+          posStyles =
+            'top:24px;left:24px;flex-direction:column-reverse;align-items:flex-start;';
         }
 
         /* ============================================================
@@ -115,377 +100,578 @@
 
         const styleElement = document.createElement('style');
 
-        styleElement.id = `ilf-custom-style-${botId}`;
+        styleElement.id =
+          `ilf-custom-style-${botId}`;
 
         styleElement.innerHTML = `
-          * {
-            box-sizing: border-box;
-          }
+
+          /* ========================================================
+             ROOT
+          ======================================================== */
 
           .ilf-widget-wrapper {
             position: fixed !important;
-            z-index: 2147483647 !important;
+            z-index: 999999 !important;
+
             display: flex !important;
-            flex-direction: column !important;
-            gap: 12px;
+
+            gap: 14px;
+
             ${posStyles}
+
             font-family:
               Inter,
               ui-sans-serif,
+              system-ui,
               -apple-system,
               BlinkMacSystemFont,
               "Segoe UI",
-              Roboto,
-              Helvetica,
-              Arial,
               sans-serif;
+
+            color: ${textColor};
+
+            -webkit-font-smoothing: antialiased;
           }
 
-          /* ==========================================================
+          .ilf-widget-wrapper *,
+          .ilf-widget-wrapper *::before,
+          .ilf-widget-wrapper *::after {
+            box-sizing: border-box;
+          }
+
+
+          /* ========================================================
              FLOATING BUTTON
-          ========================================================== */
+          ======================================================== */
 
           .ilf-trigger-btn {
             position: relative;
-            width: 58px !important;
-            height: 58px !important;
-            padding: ${iconPadding} !important;
+
+            width: 58px;
+            height: 58px;
+
+            padding: ${iconPadding};
+
+            border-radius: 18px !important;
+
+            border: 0 !important;
+
+            outline: none !important;
+
+            cursor: pointer !important;
 
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
 
-            border: 0 !important;
-            outline: 0 !important;
-            border-radius: 50% !important;
-
             background:
               linear-gradient(
                 135deg,
                 ${themeColor},
-                ${themeColor}
+                color-mix(in srgb, ${themeColor} 72%, #000)
               ) !important;
 
-            color: #fff !important;
+            color: #fff;
 
             box-shadow:
-              0 12px 30px rgba(15, 23, 42, .18),
-              0 4px 10px rgba(15, 23, 42, .12) !important;
-
-            cursor: pointer !important;
+              0 12px 30px rgba(0,0,0,.20),
+              0 3px 8px rgba(0,0,0,.10);
 
             transition:
-              transform .2s ease,
-              box-shadow .2s ease !important;
+              transform .25s ease,
+              box-shadow .25s ease,
+              border-radius .25s ease;
+
+            animation:
+              ilfFloatIn .45s cubic-bezier(.2,.8,.2,1);
+          }
+
+          .ilf-trigger-btn::before {
+            content: "";
+
+            position: absolute;
+
+            inset: -5px;
+
+            border-radius: 22px;
+
+            border: 1px solid ${themeColor};
+
+            opacity: .35;
+
+            animation: ilfPulse 2.8s infinite;
+
+            pointer-events: none;
           }
 
           .ilf-trigger-btn:hover {
-            transform: translateY(-2px) scale(1.03);
+            transform:
+              translateY(-3px)
+              scale(1.04);
+
             box-shadow:
-              0 16px 35px rgba(15, 23, 42, .22),
-              0 5px 12px rgba(15, 23, 42, .12) !important;
+              0 18px 38px rgba(0,0,0,.24),
+              0 5px 12px rgba(0,0,0,.12);
           }
 
           .ilf-trigger-btn:active {
             transform: scale(.96);
           }
 
-          .ilf-trigger-btn::after {
-            content: "";
-            position: absolute;
-            right: 1px;
-            bottom: 1px;
-            width: 13px;
-            height: 13px;
-            border-radius: 50%;
-            background: #22c55e;
-            border: 3px solid #fff;
-          }
-
-          .ilf-trigger-icon {
+          .ilf-trigger-btn svg {
             width: 25px;
             height: 25px;
+
+            transition:
+              transform .25s ease;
           }
 
-          .ilf-close-icon {
-            display: none;
-            color: #fff;
-            font-size: 21px;
-            font-weight: 600;
-            line-height: 1;
+          .ilf-trigger-btn:hover svg {
+            transform: scale(1.08);
           }
 
-          /* ==========================================================
+
+          /* ========================================================
              CHAT WINDOW
-          ========================================================== */
+          ======================================================== */
 
           .ilf-chat-window {
-            display: none;
+            position: relative;
+
+            display: flex;
 
             flex-direction: column;
 
             width: 370px;
-            height: 570px;
+            height: 560px;
 
-            background: ${bgColor} !important;
-            color: ${textColor} !important;
+            max-width: calc(100vw - 32px);
+            max-height: calc(100vh - 100px);
+
+            background:
+              ${bgColor};
+
+            color: ${textColor};
+
+            padding: 0 !important;
 
             border-radius: 22px !important;
 
-            border: 1px solid rgba(15, 23, 42, .08) !important;
-
-            box-shadow:
-              0 25px 70px rgba(15, 23, 42, .20),
-              0 8px 25px rgba(15, 23, 42, .08) !important;
-
             overflow: hidden;
 
-            box-sizing: border-box;
+            border:
+              1px solid rgba(15,23,42,.08) !important;
 
-            animation: ilfChatIn .22s ease-out;
+            box-shadow:
+              0 30px 70px rgba(15,23,42,.20),
+              0 8px 24px rgba(15,23,42,.10);
+
+            backdrop-filter: blur(18px);
+
+            transform-origin:
+              bottom right;
+
+            opacity: 0;
+
+            transform:
+              translateY(12px)
+              scale(.96);
+
+            pointer-events: none;
+
+            transition:
+              opacity .25s ease,
+              transform .25s cubic-bezier(.2,.8,.2,1);
           }
 
           .ilf-chat-window.open {
             display: flex !important;
+
+            opacity: 1;
+
+            transform:
+              translateY(0)
+              scale(1);
+
+            pointer-events: auto;
+
+            animation:
+              ilfChatOpen .28s cubic-bezier(.2,.8,.2,1);
           }
 
-          @keyframes ilfChatIn {
-            from {
-              opacity: 0;
-              transform: translateY(12px) scale(.97);
-            }
 
-            to {
-              opacity: 1;
-              transform: translateY(0) scale(1);
-            }
-          }
-
-          /* ==========================================================
+          /* ========================================================
              HEADER
-          ========================================================== */
+          ======================================================== */
 
           .ilf-chat-header {
             position: relative;
 
+            min-height: 72px;
+
+            padding:
+              13px 14px 13px 16px;
+
             display: flex;
+
             align-items: center;
+
             justify-content: space-between;
 
-            padding: 16px 16px 15px;
+            gap: 12px;
+
+            color: #fff !important;
 
             background:
               linear-gradient(
                 135deg,
                 ${themeColor},
-                ${themeColor}
+                color-mix(in srgb, ${themeColor} 75%, #111827)
               ) !important;
 
-            color: #fff !important;
+            overflow: hidden;
+          }
 
-            flex-shrink: 0;
+          .ilf-chat-header::before {
+            content: "";
+
+            position: absolute;
+
+            width: 180px;
+            height: 180px;
+
+            right: -70px;
+            top: -100px;
+
+            border-radius: 50%;
+
+            background:
+              rgba(255,255,255,.14);
+
+            filter: blur(3px);
           }
 
           .ilf-chat-header::after {
             content: "";
+
             position: absolute;
-            inset: auto 0 0 0;
-            height: 1px;
-            background: rgba(255,255,255,.14);
+
+            width: 100px;
+            height: 100px;
+
+            left: -60px;
+            bottom: -70px;
+
+            border-radius: 50%;
+
+            background:
+              rgba(255,255,255,.08);
           }
 
+
           .ilf-header-brand {
+            position: relative;
+
+            z-index: 1;
+
             display: flex;
+
             align-items: center;
+
             gap: 11px;
+
             min-width: 0;
           }
 
-          .ilf-header-avatar {
+          .ilf-header-brand img {
             width: 40px;
             height: 40px;
 
             border-radius: 13px;
 
-            background: rgba(255,255,255,.16);
-
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            object-fit: cover;
 
             flex-shrink: 0;
 
-            overflow: hidden;
+            background: rgba(255,255,255,.18);
 
-            border: 1px solid rgba(255,255,255,.22);
+            border:
+              1px solid rgba(255,255,255,.25);
+
+            box-shadow:
+              0 4px 12px rgba(0,0,0,.12);
           }
 
-          .ilf-header-avatar img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-          }
+          .ilf-header-brand span {
+            max-width: 210px;
 
-          .ilf-header-avatar-fallback {
-            font-size: 18px;
-            font-weight: 700;
-            color: #fff;
-          }
-
-          .ilf-header-info {
-            min-width: 0;
-          }
-
-          .ilf-header-name {
-            font-size: 14px;
-            font-weight: 700;
-            line-height: 1.2;
             white-space: nowrap;
+
             overflow: hidden;
+
             text-overflow: ellipsis;
+
+            font-size: 14px;
+
+            font-weight: 700;
+
+            letter-spacing: -.01em;
           }
+
 
           .ilf-header-status {
             display: flex;
+
             align-items: center;
+
             gap: 5px;
 
-            margin-top: 4px;
+            margin-top: 3px;
 
-            font-size: 11px;
-            color: rgba(255,255,255,.82);
+            font-size: 10.5px;
+
+            font-weight: 500;
+
+            opacity: .82;
           }
 
-          .ilf-status-dot {
-            width: 6px;
-            height: 6px;
+          .ilf-header-status-dot {
+            width: 7px;
+            height: 7px;
+
             border-radius: 50%;
-            background: #4ade80;
-            box-shadow: 0 0 0 3px rgba(74,222,128,.16);
+
+            background: #86efac;
+
+            box-shadow:
+              0 0 0 3px rgba(134,239,172,.16);
+
+            animation:
+              ilfStatusPulse 2s infinite;
           }
+
 
           .ilf-header-actions {
-            display: flex;
-            align-items: center;
-            gap: 3px;
             position: relative;
+
+            z-index: 5;
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 2px;
           }
 
           .ilf-icon-btn {
-            width: 32px;
-            height: 32px;
+            width: 31px;
+            height: 31px;
+
+            padding: 0;
 
             display: flex;
+
             align-items: center;
             justify-content: center;
 
-            background: transparent;
-            border: none;
+            background:
+              rgba(255,255,255,.10);
 
-            color: rgba(255,255,255,.92);
+            border:
+              1px solid rgba(255,255,255,.10);
+
+            color: #fff;
 
             cursor: pointer;
 
-            font-size: 18px;
+            font-size: 16px;
+
             line-height: 1;
 
             border-radius: 9px;
 
             transition:
-              background .15s ease,
-              color .15s ease;
+              background .18s ease,
+              transform .18s ease;
           }
 
           .ilf-icon-btn:hover {
-            background: rgba(255,255,255,.15);
-            color: #fff;
+            background:
+              rgba(255,255,255,.20);
+
+            transform:
+              translateY(-1px);
           }
 
-          /* ==========================================================
+
+          /* ========================================================
              MENU
-          ========================================================== */
+          ======================================================== */
 
           .ilf-menu-dropdown {
             position: absolute;
 
-            top: calc(100% + 7px);
+            top: calc(100% + 9px);
+
             right: 0;
 
             min-width: 190px;
 
-            padding: 5px;
+            padding: 6px;
 
             background: #fff;
 
-            color: #0f172a;
+            color: #172033;
 
             border-radius: 13px;
 
-            border: 1px solid rgba(15,23,42,.08);
-
             box-shadow:
-              0 18px 40px rgba(15,23,42,.16);
+              0 18px 45px rgba(15,23,42,.18);
+
+            border:
+              1px solid rgba(15,23,42,.08);
 
             overflow: hidden;
 
-            z-index: 100;
+            z-index: 50;
 
-            display: none;
+            opacity: 0;
+
+            transform:
+              translateY(-5px)
+              scale(.97);
+
+            pointer-events: none;
+
+            transition:
+              opacity .18s ease,
+              transform .18s ease;
           }
 
           .ilf-menu-dropdown.open {
-            display: block;
-            animation: ilfMenuIn .15s ease-out;
-          }
+            opacity: 1;
 
-          @keyframes ilfMenuIn {
-            from {
-              opacity: 0;
-              transform: translateY(-4px);
-            }
+            transform:
+              translateY(0)
+              scale(1);
 
-            to {
-              opacity: 1;
-              transform: translateY(0);
-            }
+            pointer-events: auto;
           }
 
           .ilf-menu-item {
             display: flex;
+
             align-items: center;
 
             width: 100%;
 
             text-align: left;
 
-            background: none;
-            border: none;
+            background: transparent;
+
+            border: 0;
 
             padding: 10px 11px;
 
             font-size: 12px;
-            font-weight: 500;
+
+            font-weight: 600;
 
             color: #334155;
 
             cursor: pointer;
 
             border-radius: 8px;
+
+            transition:
+              background .15s ease,
+              color .15s ease;
           }
 
           .ilf-menu-item:hover {
-            background: #f8fafc;
-            color: #0f172a;
+            background: #f1f5f9;
+
+            color: ${themeColor};
           }
 
-          /* ==========================================================
-             MESSAGES
-          ========================================================== */
 
-          .ilf-messages {
+          /* ========================================================
+             EXPANDED MODE
+             MUCH SMALLER THAN OLD 760px WIDTH
+          ======================================================== */
+
+          .ilf-widget-wrapper.ilf-expanded
+            .ilf-chat-window {
+
+            position: fixed !important;
+
+            top: 50% !important;
+            left: 50% !important;
+
+            right: auto !important;
+            bottom: auto !important;
+
+            transform:
+              translate(-50%, -50%) !important;
+
+            width:
+              min(560px, calc(100vw - 32px)) !important;
+
+            height:
+              min(680px, calc(100vh - 40px)) !important;
+
+            max-height: calc(100vh - 40px);
+
+            border-radius: 24px !important;
+
+            animation:
+              ilfExpandOpen .25s cubic-bezier(.2,.8,.2,1);
+          }
+
+          .ilf-expand-backdrop {
+            position: fixed;
+
+            inset: 0;
+
+            background:
+              rgba(15,23,42,.42);
+
+            backdrop-filter:
+              blur(5px);
+
+            -webkit-backdrop-filter:
+              blur(5px);
+
+            z-index: 999998;
+
+            opacity: 0;
+
+            pointer-events: none;
+
+            transition:
+              opacity .25s ease;
+          }
+
+          .ilf-widget-wrapper.ilf-expanded
+            .ilf-expand-backdrop {
+
+            opacity: 1;
+
+            pointer-events: auto;
+          }
+
+
+          /* ========================================================
+             MESSAGES AREA
+          ======================================================== */
+
+          .ilf-messages-area {
             flex: 1;
 
-            padding: 18px 16px;
+            min-height: 0;
+
+            padding:
+              16px;
 
             overflow-y: auto;
 
@@ -494,23 +680,26 @@
             background:
               linear-gradient(
                 180deg,
-                #fafbfc 0%,
-                #ffffff 100%
+                rgba(248,250,252,.85),
+                rgba(255,255,255,.98)
               );
           }
 
-          .ilf-messages::-webkit-scrollbar {
+          .ilf-messages-area::-webkit-scrollbar {
             width: 5px;
           }
 
-          .ilf-messages::-webkit-scrollbar-thumb {
-            background: rgba(100,116,139,.20);
+          .ilf-messages-area::-webkit-scrollbar-thumb {
+            background:
+              rgba(100,116,139,.22);
+
             border-radius: 10px;
           }
 
-          .ilf-message-wrap {
-            margin-bottom: 10px;
-          }
+
+          /* ========================================================
+             MESSAGE BUBBLES
+          ======================================================== */
 
           .ilf-msg-user {
             width: fit-content;
@@ -519,54 +708,74 @@
 
             margin-left: auto;
 
-            padding: 10px 13px;
+            margin-bottom: 10px;
+
+            padding:
+              10px 13px;
 
             border-radius:
-              15px
-              15px
-              4px
-              15px;
-
-            background: ${themeColor};
+              16px 16px 5px 16px;
 
             color: #fff;
 
+            background:
+              linear-gradient(
+                135deg,
+                ${themeColor},
+                color-mix(in srgb, ${themeColor} 78%, #000)
+              );
+
             font-size: 13px;
-            line-height: 1.5;
+
+            line-height: 1.45;
 
             word-break: break-word;
 
             box-shadow:
-              0 3px 8px rgba(15,23,42,.08);
+              0 4px 12px rgba(15,23,42,.10);
+
+            animation:
+              ilfMessageIn .22s ease;
           }
+
 
           .ilf-msg-bot {
             width: fit-content;
 
             max-width: 88%;
 
-            padding: 11px 13px;
+            margin-bottom: 10px;
+
+            padding:
+              10px 13px;
 
             border-radius:
-              15px
-              15px
-              15px
-              4px;
-
-            background: #f1f5f9;
+              16px 16px 16px 5px;
 
             color: ${textColor};
 
+            background:
+              #ffffff;
+
+            border:
+              1px solid rgba(15,23,42,.07);
+
             font-size: 13px;
-            line-height: 1.55;
+
+            line-height: 1.5;
 
             word-break: break-word;
 
-            border: 1px solid rgba(15,23,42,.035);
+            box-shadow:
+              0 3px 12px rgba(15,23,42,.045);
+
+            animation:
+              ilfMessageIn .22s ease;
           }
 
           .ilf-msg-bot p {
-            margin: 0 0 7px;
+            margin:
+              0 0 7px;
           }
 
           .ilf-msg-bot p:last-child {
@@ -577,686 +786,1241 @@
             font-weight: 700;
           }
 
+
+          /* ========================================================
+             LINKS
+          ======================================================== */
+
+          .ilf-inline-link {
+            color:
+              ${themeColor} !important;
+
+            font-weight:
+              650 !important;
+
+            text-decoration:
+              none !important;
+
+            border-bottom:
+              1px solid
+              color-mix(in srgb, ${themeColor} 35%, transparent);
+
+            transition:
+              border-color .15s ease;
+          }
+
+          .ilf-inline-link:hover {
+            border-color:
+              ${themeColor};
+          }
+
+
+          /* ========================================================
+             LISTS
+          ======================================================== */
+
           .ilf-msg-bot ul,
           .ilf-msg-bot ol {
-            margin: 5px 0;
-            padding-left: 20px;
+            margin:
+              0 0 7px 0 !important;
+
+            padding-left:
+              20px !important;
+          }
+
+          .ilf-msg-bot ul {
+            list-style:
+              disc !important;
+          }
+
+          .ilf-msg-bot ol {
+            list-style:
+              decimal !important;
           }
 
           .ilf-msg-bot li {
-            margin-bottom: 3px;
+            display:
+              list-item !important;
+
+            margin-bottom:
+              3px !important;
           }
 
-          .ilf-inline-link {
-            color: ${themeColor} !important;
-            font-weight: 600 !important;
-            text-decoration: underline !important;
-            word-break: break-word;
-          }
 
-          /* ==========================================================
-             TYPING
-          ========================================================== */
-
-          .ilf-typing {
-            display: flex;
-            align-items: center;
-            gap: 4px;
-          }
-
-          .ilf-typing span {
-            width: 5px;
-            height: 5px;
-
-            border-radius: 50%;
-
-            background: #94a3b8;
-
-            animation: ilfTyping 1.2s infinite ease-in-out;
-          }
-
-          .ilf-typing span:nth-child(2) {
-            animation-delay: .15s;
-          }
-
-          .ilf-typing span:nth-child(3) {
-            animation-delay: .3s;
-          }
-
-          @keyframes ilfTyping {
-            0%, 60%, 100% {
-              transform: translateY(0);
-              opacity: .45;
-            }
-
-            30% {
-              transform: translateY(-3px);
-              opacity: 1;
-            }
-          }
-
-          /* ==========================================================
+          /* ========================================================
              QUICK OPTIONS
-          ========================================================== */
+          ======================================================== */
 
           .ilf-reply-options {
-            display: flex;
-            flex-direction: column;
-            gap: 7px;
+            display:
+              flex;
 
-            margin: 7px 0 12px;
+            flex-direction:
+              column;
+
+            gap:
+              7px;
+
+            margin:
+              3px 0 12px;
           }
 
           .ilf-option-btn {
-            width: 100%;
+            position:
+              relative;
 
-            padding: 9px 12px;
+            width:
+              100%;
 
-            border-radius: 11px;
+            padding:
+              9px 12px;
 
-            background: #fff;
+            border-radius:
+              11px;
 
-            border: 1px solid rgba(79,70,229,.25);
+            border:
+              1px solid
+              color-mix(
+                in srgb,
+                ${themeColor} 28%,
+                #e2e8f0
+              );
 
-            color: ${themeColor};
+            background:
+              #fff;
 
-            font-size: 12px;
-            font-weight: 600;
+            color:
+              ${themeColor};
 
-            cursor: pointer;
+            font-size:
+              12px;
 
-            text-align: left;
+            font-weight:
+              600;
+
+            text-align:
+              left;
+
+            cursor:
+              pointer;
 
             transition:
-              background .15s ease,
-              color .15s ease,
-              border-color .15s ease,
-              transform .15s ease;
+              transform .18s ease,
+              background .18s ease,
+              color .18s ease,
+              border-color .18s ease,
+              box-shadow .18s ease;
           }
 
           .ilf-option-btn:hover:not(:disabled) {
-            background: ${themeColor};
-            color: #fff;
-            border-color: ${themeColor};
-            transform: translateY(-1px);
+            background:
+              color-mix(
+                in srgb,
+                ${themeColor} 8%,
+                #fff
+              );
+
+            border-color:
+              color-mix(
+                in srgb,
+                ${themeColor} 50%,
+                #e2e8f0
+              );
+
+            transform:
+              translateY(-1px);
+
+            box-shadow:
+              0 5px 14px
+              color-mix(
+                in srgb,
+                ${themeColor} 12%,
+                transparent
+              );
           }
 
-          .ilf-option-btn:disabled {
-            opacity: .5;
-            cursor: not-allowed;
+          .ilf-option-btn:active:not(:disabled) {
+            transform:
+              scale(.98);
           }
 
-          /* ==========================================================
+
+          /* ========================================================
              INPUT AREA
-          ========================================================== */
+          ======================================================== */
 
           .ilf-input-area {
-            padding: 11px 13px 13px;
+            display:
+              flex;
+
+            align-items:
+              flex-end;
+
+            gap:
+              8px;
+
+            padding:
+              10px;
+
+            background:
+              rgba(255,255,255,.96);
 
             border-top:
               1px solid rgba(15,23,42,.07);
 
-            background: #fff;
-
-            flex-shrink: 0;
-          }
-
-          .ilf-input-row {
-            display: flex;
-            align-items: flex-end;
-            gap: 7px;
-
-            padding: 5px;
-
-            border:
-              1px solid #e2e8f0;
-
-            border-radius: 15px;
-
-            background: #f8fafc;
-
-            transition:
-              border-color .15s ease,
-              box-shadow .15s ease;
-          }
-
-          .ilf-input-row:focus-within {
-            border-color: ${themeColor};
-
             box-shadow:
-              0 0 0 3px rgba(79,70,229,.08);
+              0 -4px 18px rgba(15,23,42,.035);
           }
 
           .ilf-input-field {
-            flex: 1;
+            flex:
+              1;
 
-            min-width: 0;
+            min-width:
+              0;
 
-            height: 38px;
+            height:
+              42px;
 
-            padding: 0 9px;
-
-            border: none !important;
-            outline: none !important;
-
-            background: transparent !important;
-
-            color: #0f172a !important;
-
-            font-size: 13px;
-
-            font-family: inherit;
-          }
-
-          .ilf-input-field::placeholder {
-            color: #94a3b8;
-          }
-
-          .ilf-send-btn {
-            width: 38px;
-            height: 38px;
-
-            flex-shrink: 0;
-
-            display: flex;
-            align-items: center;
-            justify-content: center;
-
-            border: none;
-
-            border-radius: 11px;
-
-            background: ${themeColor};
-
-            color: #fff;
-
-            cursor: pointer;
-
-            transition:
-              transform .15s ease,
-              opacity .15s ease;
-          }
-
-          .ilf-send-btn:hover:not(:disabled) {
-            transform: scale(1.04);
-          }
-
-          .ilf-send-btn:disabled {
-            opacity: .45;
-            cursor: not-allowed;
-          }
-
-          .ilf-send-icon {
-            width: 17px;
-            height: 17px;
-          }
-
-          .ilf-powered {
-            text-align: center;
-
-            padding-top: 6px;
-
-            color: #94a3b8;
-
-            font-size: 9px;
-
-            letter-spacing: .01em;
-          }
-
-          /* ==========================================================
-             LEAD FORM
-          ========================================================== */
-
-          .ilf-lead-form,
-          .ilf-pre-chat-form {
-            margin-bottom: 12px;
-
-            padding: 14px;
-
-            background: #fff;
+            padding:
+              10px 12px;
 
             border:
               1px solid #e2e8f0;
 
-            border-radius: 15px;
+            border-radius:
+              12px;
 
-            box-shadow:
-              0 5px 16px rgba(15,23,42,.05);
+            outline:
+              none;
 
-            display: flex;
+            background:
+              #f8fafc;
 
-            flex-direction: column;
+            color:
+              #172033;
 
-            gap: 8px;
+            font-family:
+              inherit;
+
+            font-size:
+              13px;
+
+            transition:
+              border-color .18s ease,
+              box-shadow .18s ease,
+              background .18s ease;
           }
 
-          .ilf-lead-form p,
-          .ilf-pre-chat-form p {
-            margin: 0 0 3px;
+          .ilf-input-field::placeholder {
+            color:
+              #94a3b8;
+          }
 
-            font-size: 12.5px;
+          .ilf-input-field:focus {
+            background:
+              #fff;
 
-            line-height: 1.5;
+            border-color:
+              color-mix(
+                in srgb,
+                ${themeColor} 55%,
+                #e2e8f0
+              );
 
-            color: ${textColor};
+            box-shadow:
+              0 0 0 3px
+              color-mix(
+                in srgb,
+                ${themeColor} 12%,
+                transparent
+              );
+          }
+
+
+          .ilf-send-btn {
+            flex:
+              0 0 42px;
+
+            width:
+              42px;
+
+            height:
+              42px;
+
+            padding:
+              0;
+
+            display:
+              flex;
+
+            align-items:
+              center;
+
+            justify-content:
+              center;
+
+            border:
+              0;
+
+            border-radius:
+              12px;
+
+            color:
+              #fff;
+
+            background:
+              linear-gradient(
+                135deg,
+                ${themeColor},
+                color-mix(in srgb, ${themeColor} 72%, #000)
+              );
+
+            cursor:
+              pointer;
+
+            box-shadow:
+              0 5px 14px
+              color-mix(
+                in srgb,
+                ${themeColor} 28%,
+                transparent
+              );
+
+            transition:
+              transform .18s ease,
+              box-shadow .18s ease;
+          }
+
+          .ilf-send-btn:hover:not(:disabled) {
+            transform:
+              translateY(-2px);
+
+            box-shadow:
+              0 8px 18px
+              color-mix(
+                in srgb,
+                ${themeColor} 35%,
+                transparent
+              );
+          }
+
+          .ilf-send-btn:active:not(:disabled) {
+            transform:
+              scale(.94);
+          }
+
+
+          /* ========================================================
+             TYPING INDICATOR
+          ======================================================== */
+
+          .ilf-typing {
+            display:
+              inline-flex;
+
+            align-items:
+              center;
+
+            gap:
+              4px;
+
+            padding:
+              3px 2px;
+          }
+
+          .ilf-typing span {
+            width:
+              6px;
+
+            height:
+              6px;
+
+            border-radius:
+              50%;
+
+            background:
+              #94a3b8;
+
+            animation:
+              ilfTyping 1.2s infinite;
+          }
+
+          .ilf-typing span:nth-child(2) {
+            animation-delay:
+              .15s;
+          }
+
+          .ilf-typing span:nth-child(3) {
+            animation-delay:
+              .30s;
+          }
+
+
+          /* ========================================================
+             LEAD FORM
+          ======================================================== */
+
+          .ilf-lead-form {
+            padding:
+              13px;
+
+            margin:
+              4px 0 12px;
+
+            border-radius:
+              15px;
+
+            background:
+              linear-gradient(
+                135deg,
+                rgba(248,250,252,.95),
+                rgba(255,255,255,.98)
+              );
+
+            border:
+              1px solid rgba(15,23,42,.08);
+
+            box-shadow:
+              0 6px 20px rgba(15,23,42,.05);
+
+            display:
+              flex;
+
+            flex-direction:
+              column;
+
+            gap:
+              8px;
+
+            animation:
+              ilfMessageIn .25s ease;
+          }
+
+          .ilf-lead-form p {
+            margin:
+              0 0 3px;
+
+            font-size:
+              12.5px;
+
+            line-height:
+              1.45;
+
+            color:
+              ${textColor};
+
+            font-weight:
+              500;
           }
 
           .ilf-lead-input,
           .ilf-lead-textarea {
-            width: 100%;
+            width:
+              100%;
 
-            padding: 9px 10px;
+            padding:
+              9px 10px;
 
             border:
               1px solid #e2e8f0;
 
-            border-radius: 9px;
+            border-radius:
+              9px;
 
-            outline: none;
+            outline:
+              none;
 
-            background: #f8fafc;
+            background:
+              #fff;
 
-            color: #0f172a;
+            color:
+              #172033;
 
-            font-size: 12px;
+            font-family:
+              inherit;
 
-            font-family: inherit;
+            font-size:
+              12px;
 
             transition:
-              border-color .15s ease,
-              box-shadow .15s ease;
+              border-color .18s ease,
+              box-shadow .18s ease;
           }
 
           .ilf-lead-input:focus,
           .ilf-lead-textarea:focus {
-            border-color: ${themeColor};
+            border-color:
+              ${themeColor};
 
             box-shadow:
-              0 0 0 3px rgba(79,70,229,.08);
+              0 0 0 3px
+              color-mix(
+                in srgb,
+                ${themeColor} 10%,
+                transparent
+              );
           }
 
           .ilf-lead-textarea {
-            resize: vertical;
-            min-height: 60px;
+            resize:
+              vertical;
+
+            min-height:
+              55px;
           }
 
           .ilf-lead-submit {
-            width: 100%;
+            min-height:
+              36px;
 
-            padding: 9px 12px;
+            border:
+              0;
 
-            border: none;
+            border-radius:
+              9px;
 
-            border-radius: 9px;
+            background:
+              ${themeColor};
 
-            background: ${themeColor};
+            color:
+              #fff;
 
-            color: #fff;
+            cursor:
+              pointer;
 
-            font-size: 12px;
+            font-size:
+              12px;
 
-            font-weight: 700;
+            font-weight:
+              700;
 
-            cursor: pointer;
+            transition:
+              transform .18s ease,
+              opacity .18s ease;
           }
 
-          .ilf-lead-submit:disabled {
-            opacity: .6;
-            cursor: not-allowed;
+          .ilf-lead-submit:hover {
+            transform:
+              translateY(-1px);
           }
 
           .ilf-lead-cancel {
-            background: transparent;
+            background:
+              transparent;
 
-            border: none;
+            border:
+              0;
 
-            color: #94a3b8;
+            color:
+              #94a3b8;
 
-            font-size: 11px;
+            font-size:
+              11px;
 
-            cursor: pointer;
+            cursor:
+              pointer;
           }
 
-          /* ==========================================================
-             END CHAT
-          ========================================================== */
+
+          /* ========================================================
+             ENDED CHAT
+          ======================================================== */
 
           .ilf-ended-block {
-            text-align: center;
+            text-align:
+              center;
 
-            padding: 15px 10px;
+            margin:
+              16px 0 8px;
 
-            margin-top: 10px;
+            padding:
+              14px;
+
+            border-radius:
+              13px;
+
+            background:
+              #f8fafc;
           }
 
           .ilf-ended-block p {
-            margin: 0 0 9px;
+            font-size:
+              11.5px;
 
-            font-size: 11.5px;
+            color:
+              #64748b;
 
-            color: #94a3b8;
+            margin:
+              0 0 9px;
           }
 
           .ilf-restart-btn {
-            border: none;
+            background:
+              ${themeColor};
 
-            padding: 8px 14px;
+            color:
+              #fff;
 
-            border-radius: 20px;
+            border:
+              0;
 
-            background: ${themeColor};
+            padding:
+              8px 15px;
 
-            color: #fff;
+            border-radius:
+              10px;
 
-            font-size: 12px;
+            font-size:
+              12px;
 
-            font-weight: 600;
+            font-weight:
+              700;
 
-            cursor: pointer;
+            cursor:
+              pointer;
+
+            transition:
+              transform .18s ease;
           }
 
-          /* ==========================================================
-             CARDS
-          ========================================================== */
+          .ilf-restart-btn:hover {
+            transform:
+              translateY(-1px);
+          }
+
+
+          /* ========================================================
+             RICH CARDS
+          ======================================================== */
 
           .ilf-cards-single {
-            margin: 6px 0 12px;
+            margin:
+              5px 0 12px;
           }
 
           .ilf-cards-slider {
-            display: flex;
+            display:
+              flex;
 
-            gap: 9px;
+            gap:
+              9px;
 
-            overflow-x: auto;
+            overflow-x:
+              auto;
 
-            margin: 6px 0 12px;
+            scroll-snap-type:
+              x proximity;
 
-            padding-bottom: 5px;
+            margin:
+              5px 0 12px;
 
-            scroll-snap-type: x proximity;
+            padding:
+              2px 2px 6px;
 
-            -webkit-overflow-scrolling: touch;
+            -webkit-overflow-scrolling:
+              touch;
           }
 
           .ilf-cards-slider::-webkit-scrollbar {
-            height: 4px;
+            height:
+              4px;
           }
 
           .ilf-cards-slider::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 10px;
+            background:
+              rgba(100,116,139,.20);
+
+            border-radius:
+              5px;
           }
 
           .ilf-card {
-            display: block;
+            display:
+              block;
 
-            text-decoration: none;
+            text-decoration:
+              none;
 
-            background: #fff;
+            background:
+              #fff;
 
             border:
-              1px solid #e2e8f0;
+              1px solid rgba(15,23,42,.08);
 
-            border-radius: 13px;
+            border-radius:
+              13px;
 
-            overflow: hidden;
+            overflow:
+              hidden;
 
-            cursor: pointer;
+            cursor:
+              pointer;
 
-            flex-shrink: 0;
+            flex-shrink:
+              0;
+
+            scroll-snap-align:
+              start;
 
             box-shadow:
-              0 3px 10px rgba(15,23,42,.04);
+              0 4px 12px rgba(15,23,42,.05);
 
             transition:
-              transform .15s ease,
-              box-shadow .15s ease;
+              transform .2s ease,
+              box-shadow .2s ease;
           }
 
           .ilf-card:hover {
-            transform: translateY(-2px);
+            transform:
+              translateY(-2px);
 
             box-shadow:
-              0 8px 18px rgba(15,23,42,.10);
+              0 9px 20px rgba(15,23,42,.10);
           }
 
           .ilf-cards-single .ilf-card {
-            width: 100%;
+            width:
+              100%;
           }
 
           .ilf-cards-slider .ilf-card {
-            width: 155px;
+            width:
+              155px;
           }
 
           .ilf-card-img-wrap {
-            position: relative;
+            position:
+              relative;
 
-            width: 100%;
+            width:
+              100%;
 
-            aspect-ratio: 4 / 3;
+            aspect-ratio:
+              4 / 3;
 
-            background: #f1f5f9;
+            background:
+              #eef2f7;
 
-            display: flex;
+            display:
+              flex;
 
-            align-items: center;
-            justify-content: center;
+            align-items:
+              center;
 
-            overflow: hidden;
+            justify-content:
+              center;
+
+            overflow:
+              hidden;
           }
 
           .ilf-card-img-wrap img {
-            width: 100%;
-            height: 100%;
+            width:
+              100%;
 
-            object-fit: cover;
+            height:
+              100%;
 
-            display: block;
+            object-fit:
+              cover;
+
+            display:
+              block;
+
+            transition:
+              transform .3s ease;
+          }
+
+          .ilf-card:hover
+            .ilf-card-img-wrap img {
+            transform:
+              scale(1.035);
           }
 
           .ilf-card-img-wrap.ilf-card-logo-fallback img {
-            width: 40% !important;
-            height: 40% !important;
-            object-fit: contain !important;
+            width:
+              40% !important;
+
+            height:
+              40% !important;
+
+            object-fit:
+              contain !important;
           }
 
           .ilf-card-title {
-            padding: 8px 9px;
+            padding:
+              8px 9px;
 
-            font-size: 11.5px;
+            color:
+              ${textColor};
 
-            font-weight: 600;
+            font-size:
+              11.5px;
 
-            color: ${textColor};
+            font-weight:
+              650;
 
-            line-height: 1.35;
+            line-height:
+              1.35;
           }
 
-          .ilf-card-video .ilf-card-img-wrap {
-            aspect-ratio: 16 / 9;
+          .ilf-card-video
+            .ilf-card-img-wrap {
+            aspect-ratio:
+              16 / 9;
           }
 
-          .ilf-cards-slider .ilf-card-video {
-            width: 210px;
+          .ilf-cards-slider
+            .ilf-card-video {
+            width:
+              205px;
           }
 
           .ilf-play-overlay {
-            position: absolute;
+            position:
+              absolute;
 
-            inset: 0;
+            inset:
+              0;
 
-            display: flex;
+            display:
+              flex;
 
-            align-items: center;
-            justify-content: center;
+            align-items:
+              center;
 
-            background: rgba(0,0,0,.20);
+            justify-content:
+              center;
+
+            background:
+              rgba(15,23,42,.22);
+
+            transition:
+              background .2s ease;
+          }
+
+          .ilf-card:hover
+            .ilf-play-overlay {
+            background:
+              rgba(15,23,42,.12);
           }
 
           .ilf-play-overlay svg {
-            width: 42px;
-            height: 42px;
+            width:
+              43px;
+
+            height:
+              43px;
+
+            filter:
+              drop-shadow(
+                0 4px 8px
+                rgba(0,0,0,.25)
+              );
           }
 
-          /* ==========================================================
+
+          /* ========================================================
              VIDEO MODAL
-          ========================================================== */
+          ======================================================== */
 
           .ilf-video-modal-backdrop {
-            position: fixed;
+            position:
+              fixed;
 
-            inset: 0;
+            inset:
+              0;
 
-            background: rgba(2,6,23,.78);
+            background:
+              rgba(2,6,23,.78);
 
-            z-index: 2147483647;
+            backdrop-filter:
+              blur(6px);
 
-            display: flex;
+            z-index:
+              9999999;
 
-            align-items: center;
-            justify-content: center;
+            display:
+              flex;
 
-            padding: 20px;
+            align-items:
+              center;
+
+            justify-content:
+              center;
+
+            padding:
+              20px;
+
+            animation:
+              ilfFadeIn .2s ease;
           }
 
           .ilf-video-modal {
-            position: relative;
+            position:
+              relative;
 
-            width: 100%;
+            width:
+              100%;
 
-            max-width: 720px;
+            max-width:
+              720px;
 
-            aspect-ratio: 16 / 9;
+            aspect-ratio:
+              16 / 9;
 
-            background: #000;
+            background:
+              #000;
 
-            border-radius: 14px;
+            border-radius:
+              16px;
 
-            overflow: visible;
+            overflow:
+              visible;
+
+            box-shadow:
+              0 30px 80px rgba(0,0,0,.45);
+
+            animation:
+              ilfModalIn .25s ease;
           }
 
           .ilf-video-modal iframe,
           .ilf-video-modal video {
-            width: 100%;
-            height: 100%;
+            width:
+              100%;
 
-            border: none;
+            height:
+              100%;
 
-            display: block;
+            border:
+              none;
 
-            border-radius: 14px;
+            display:
+              block;
+
+            border-radius:
+              16px;
           }
 
           .ilf-video-modal-close {
-            position: absolute;
+            position:
+              absolute;
 
-            top: -40px;
-            right: 0;
+            top:
+              -42px;
 
-            width: 32px;
-            height: 32px;
+            right:
+              0;
 
-            border: none;
+            width:
+              32px;
 
-            background: rgba(255,255,255,.12);
+            height:
+              32px;
 
-            color: #fff;
+            border:
+              1px solid rgba(255,255,255,.25);
 
-            border-radius: 50%;
+            border-radius:
+              50%;
 
-            cursor: pointer;
+            background:
+              rgba(255,255,255,.12);
 
-            font-size: 16px;
+            color:
+              #fff;
+
+            font-size:
+              15px;
+
+            cursor:
+              pointer;
+
+            display:
+              flex;
+
+            align-items:
+              center;
+
+            justify-content:
+              center;
           }
 
-          /* ==========================================================
-             EXPANDED MODE
-          ========================================================== */
 
-          .ilf-widget-wrapper.ilf-expanded .ilf-chat-window {
-            position: fixed !important;
+          /* ========================================================
+             PRE CHAT
+          ======================================================== */
 
-            top: 50% !important;
-            left: 50% !important;
+          .ilf-pre-chat-form {
+            display:
+              flex;
 
-            right: auto !important;
-            bottom: auto !important;
+            flex-direction:
+              column;
 
-            transform: translate(-50%, -50%);
+            gap:
+              9px;
 
-            width: min(760px, 94vw) !important;
-
-            height: min(700px, 86vh) !important;
-
-            max-height: 760px;
+            padding:
+              4px 2px 12px;
           }
 
-          .ilf-expand-backdrop {
-            position: fixed;
+          .ilf-pre-chat-form p {
+            margin:
+              0 0 4px;
 
-            inset: 0;
+            font-size:
+              13px;
 
-            background: rgba(15,23,42,.48);
+            line-height:
+              1.5;
 
-            backdrop-filter: blur(2px);
-
-            z-index: -1;
-
-            display: none;
+            color:
+              ${textColor};
           }
 
-          .ilf-widget-wrapper.ilf-expanded
-          .ilf-expand-backdrop {
-            display: block;
+
+          /* ========================================================
+             DISABLED
+          ======================================================== */
+
+          .ilf-input-field:disabled,
+          .ilf-send-btn:disabled,
+          .ilf-option-btn:disabled {
+            opacity:
+              .45 !important;
+
+            cursor:
+              not-allowed !important;
           }
 
-          /* ==========================================================
+
+          /* ========================================================
+             ANIMATIONS
+          ======================================================== */
+
+          @keyframes ilfFloatIn {
+            from {
+              opacity: 0;
+              transform:
+                translateY(15px)
+                scale(.8);
+            }
+
+            to {
+              opacity: 1;
+              transform:
+                translateY(0)
+                scale(1);
+            }
+          }
+
+          @keyframes ilfPulse {
+            0% {
+              transform: scale(.92);
+              opacity: .35;
+            }
+
+            70% {
+              transform: scale(1.18);
+              opacity: 0;
+            }
+
+            100% {
+              transform: scale(1.18);
+              opacity: 0;
+            }
+          }
+
+          @keyframes ilfChatOpen {
+            from {
+              opacity: 0;
+              transform:
+                translateY(15px)
+                scale(.94);
+            }
+
+            to {
+              opacity: 1;
+              transform:
+                translateY(0)
+                scale(1);
+            }
+          }
+
+          @keyframes ilfExpandOpen {
+            from {
+              opacity: 0;
+              transform:
+                translate(-50%, -48%)
+                scale(.96);
+            }
+
+            to {
+              opacity: 1;
+              transform:
+                translate(-50%, -50%)
+                scale(1);
+            }
+          }
+
+          @keyframes ilfMessageIn {
+            from {
+              opacity: 0;
+              transform:
+                translateY(5px);
+            }
+
+            to {
+              opacity: 1;
+              transform:
+                translateY(0);
+            }
+          }
+
+          @keyframes ilfTyping {
+            0%,
+            60%,
+            100% {
+              transform:
+                translateY(0);
+
+              opacity:
+                .45;
+            }
+
+            30% {
+              transform:
+                translateY(-4px);
+
+              opacity:
+                1;
+            }
+          }
+
+          @keyframes ilfStatusPulse {
+            0%,
+            100% {
+              box-shadow:
+                0 0 0 3px rgba(134,239,172,.15);
+            }
+
+            50% {
+              box-shadow:
+                0 0 0 5px rgba(134,239,172,.05);
+            }
+          }
+
+          @keyframes ilfFadeIn {
+            from {
+              opacity: 0;
+            }
+
+            to {
+              opacity: 1;
+            }
+          }
+
+          @keyframes ilfModalIn {
+            from {
+              opacity: 0;
+              transform:
+                scale(.95)
+                translateY(8px);
+            }
+
+            to {
+              opacity: 1;
+              transform:
+                scale(1)
+                translateY(0);
+            }
+          }
+
+
+          /* ========================================================
              MOBILE
-          ========================================================== */
+          ======================================================== */
 
-          @media (max-width: 600px) {
+          @media (max-width: 640px) {
+
             .ilf-widget-wrapper {
-              left: 12px !important;
-              right: 12px !important;
+              left:
+                12px !important;
 
-              bottom: 12px !important;
-              top: auto !important;
+              right:
+                12px !important;
 
-              align-items: flex-end !important;
-            }
+              bottom:
+                12px !important;
 
-            .ilf-chat-window {
-              width: min(100%, 390px);
-
-              height: min(
-                620px,
-                calc(100vh - 90px)
-              );
-
-              border-radius: 20px;
-            }
-
-            .ilf-widget-wrapper.ilf-expanded
-            .ilf-chat-window {
-              width: calc(100vw - 20px) !important;
-
-              height: calc(100vh - 20px) !important;
-
-              max-height: none;
+              align-items:
+                flex-end !important;
             }
 
             .ilf-trigger-btn {
-              width: 56px !important;
-              height: 56px !important;
+              width:
+                54px;
+
+              height:
+                54px;
+
+              border-radius:
+                17px !important;
             }
-          }
 
-          @media (max-width: 380px) {
             .ilf-chat-window {
-              width: calc(100vw - 20px);
+              width:
+                calc(100vw - 24px) !important;
 
-              height: calc(100vh - 80px);
+              height:
+                min(620px, calc(100vh - 90px)) !important;
+
+              max-width:
+                none;
+
+              border-radius:
+                20px !important;
+            }
+
+            .ilf-widget-wrapper.ilf-expanded
+              .ilf-chat-window {
+
+              width:
+                calc(100vw - 20px) !important;
+
+              height:
+                calc(100vh - 20px) !important;
+
+              max-height:
+                none;
+
+              border-radius:
+                20px !important;
+            }
+
+            .ilf-chat-header {
+              min-height:
+                68px;
+            }
+
+            .ilf-header-brand span {
+              max-width:
+                150px;
+            }
+
+            .ilf-messages-area {
+              padding:
+                13px;
+            }
+
+            .ilf-msg-bot,
+            .ilf-msg-user {
+              max-width:
+                90%;
             }
           }
 
@@ -1265,13 +2029,14 @@
 
         document.head.appendChild(styleElement);
 
+
         /* ============================================================
            HELPERS
         ============================================================ */
 
         function escapeHtml(str) {
           const div = document.createElement('div');
-          div.textContent = str == null ? '' : String(str);
+          div.textContent = str;
           return div.innerHTML;
         }
 
@@ -1282,22 +2047,28 @@
           return text.replace(
             LINK_RE,
             (match, url, email, phone) => {
-              if (url) {
-                const trailMatch = url.match(/[).,!?]+$/);
-                const trail = trailMatch
-                  ? trailMatch[0]
-                  : '';
 
-                const clean = trail
-                  ? url.slice(0, -trail.length)
-                  : url;
+              if (url) {
+                const trailMatch =
+                  url.match(/[).,!?]+$/);
+
+                const trail =
+                  trailMatch
+                    ? trailMatch[0]
+                    : '';
+
+                const clean =
+                  trail
+                    ? url.slice(0, -trail.length)
+                    : url;
 
                 let label;
 
                 try {
-                  label = new URL(clean)
-                    .hostname
-                    .replace(/^www\./, '');
+                  label =
+                    new URL(clean)
+                      .hostname
+                      .replace(/^www\./, '');
                 } catch {
                   label = clean;
                 }
@@ -1310,8 +2081,7 @@
                     class="ilf-inline-link"
                   >
                     ${label}
-                  </a>
-                  ${trail}
+                  </a>${trail}
                 `;
               }
 
@@ -1331,8 +2101,7 @@
                   phone.replace(/[^\d+]/g, '');
 
                 if (
-                  digits.replace(/\D/g, '').length <
-                  7
+                  digits.replace(/\D/g, '').length < 7
                 ) {
                   return match;
                 }
@@ -1355,26 +2124,33 @@
         function formatMessage(raw) {
           let html = escapeHtml(raw);
 
-          html = html.replace(
-            /\*\*(.+?)\*\*/g,
-            '<strong>$1</strong>'
-          );
+          html =
+            html.replace(
+              /\*\*(.+?)\*\*/g,
+              '<strong>$1</strong>'
+            );
 
           html = linkify(html);
 
-          const lines = html.split('\n');
+          const lines =
+            html.split('\n');
 
-          let output = '';
+          let out = '';
+
           let listBuffer = [];
+
           let listType = null;
 
           function flushList() {
             if (!listBuffer.length) return;
 
-            output +=
+            out +=
               `<${listType}>` +
               listBuffer
-                .map((item) => `<li>${item}</li>`)
+                .map(
+                  (li) =>
+                    `<li>${li}</li>`
+                )
                 .join('') +
               `</${listType}>`;
 
@@ -1383,64 +2159,90 @@
           }
 
           lines.forEach((line) => {
-            const trimmed = line.trim();
 
-            const bullet =
-              trimmed.match(/^[-*•+]\s+(.*)/);
+            const trimmed =
+              line.trim();
 
-            const numbered =
-              trimmed.match(/^\d+[.)]\s+(.*)/);
+            const bulletMatch =
+              trimmed.match(
+                /^[-*•+]\s+(.*)/
+              );
 
-            if (bullet) {
+            const numberedMatch =
+              trimmed.match(
+                /^\d+[.)]\s+(.*)/
+              );
+
+            if (bulletMatch) {
+
               if (listType !== 'ul') {
                 flushList();
                 listType = 'ul';
               }
 
-              listBuffer.push(bullet[1]);
-            } else if (numbered) {
+              listBuffer.push(
+                bulletMatch[1]
+              );
+
+            } else if (numberedMatch) {
+
               if (listType !== 'ol') {
                 flushList();
                 listType = 'ol';
               }
 
-              listBuffer.push(numbered[1]);
+              listBuffer.push(
+                numberedMatch[1]
+              );
+
             } else {
+
               flushList();
 
-              if (trimmed) {
-                output += `<p>${trimmed}</p>`;
+              if (trimmed !== '') {
+                out +=
+                  `<p>${trimmed}</p>`;
               }
             }
           });
 
           flushList();
 
-          return output || `<p>${html}</p>`;
+          return (
+            out ||
+            `<p>${html}</p>`
+          );
         }
+
 
         /* ============================================================
            STORAGE
         ============================================================ */
 
-        const STORAGE_KEY = `ilf_chat_${botId}`;
+        const STORAGE_KEY =
+          `ilf_chat_${botId}`;
 
         function loadStoredState() {
           try {
             const raw =
-              localStorage.getItem(STORAGE_KEY);
+              localStorage.getItem(
+                STORAGE_KEY
+              );
 
             if (!raw) return null;
 
-            const parsed = JSON.parse(raw);
+            const parsed =
+              JSON.parse(raw);
 
-            const age =
+            const ageMs =
               Date.now() -
               (parsed.lastActivity || 0);
 
             if (
-              age >
-              sessionTimeoutMinutes * 60 * 1000
+              ageMs >
+              sessionTimeoutMinutes *
+              60 *
+              1000
             ) {
               localStorage.removeItem(
                 STORAGE_KEY
@@ -1450,33 +2252,10 @@
             }
 
             return parsed;
+
           } catch {
             return null;
           }
-        }
-
-        function saveState() {
-          try {
-            localStorage.setItem(
-              STORAGE_KEY,
-              JSON.stringify({
-                messages: state.messages,
-                visitorMessageCount:
-                  state.visitorMessageCount,
-                leadPromptResolved:
-                  state.leadPromptResolved,
-                isOpen: state.isOpen,
-                ended: state.ended,
-                sessionId: state.sessionId,
-                visitorIdentity:
-                  state.visitorIdentity,
-                persistChat: state.persistChat,
-                testingPromptAnswered:
-                  state.testingPromptAnswered,
-                lastActivity: Date.now(),
-              })
-            );
-          } catch {}
         }
 
         function createSessionId() {
@@ -1492,7 +2271,115 @@
             .slice(2)}`;
         }
 
+        const restored =
+          loadStoredState();
+
+        const isFreshSession =
+          !restored;
+
+        const state = {
+
+          messages:
+            restored
+              ? restored.messages
+              : [
+                  {
+                    role: 'bot',
+                    text: welcomeMessage,
+                    cards: [],
+                  },
+                ],
+
+          visitorMessageCount:
+            restored
+              ? restored.visitorMessageCount
+              : 0,
+
+          leadPromptResolved:
+            restored
+              ? restored.leadPromptResolved
+              : false,
+
+          isOpen:
+            restored
+              ? !!restored.isOpen
+              : false,
+
+          ended:
+            restored
+              ? !!restored.ended
+              : false,
+
+          sessionId:
+            restored &&
+            restored.sessionId
+              ? restored.sessionId
+              : createSessionId(),
+
+          visitorIdentity:
+            restored
+              ? restored.visitorIdentity || null
+              : null,
+
+          persistChat:
+            restored &&
+            typeof restored.persistChat === 'boolean'
+              ? restored.persistChat
+              : true,
+
+          testingPromptAnswered:
+            restored
+              ? !!restored.testingPromptAnswered
+              : false,
+        };
+
+        let sessionId =
+          state.sessionId;
+
+        function saveState() {
+          try {
+
+            localStorage.setItem(
+              STORAGE_KEY,
+              JSON.stringify({
+
+                messages:
+                  state.messages,
+
+                visitorMessageCount:
+                  state.visitorMessageCount,
+
+                leadPromptResolved:
+                  state.leadPromptResolved,
+
+                isOpen:
+                  state.isOpen,
+
+                ended:
+                  state.ended,
+
+                sessionId:
+                  state.sessionId,
+
+                visitorIdentity:
+                  state.visitorIdentity,
+
+                persistChat:
+                  state.persistChat,
+
+                testingPromptAnswered:
+                  state.testingPromptAnswered,
+
+                lastActivity:
+                  Date.now(),
+              })
+            );
+
+          } catch {}
+        }
+
         function substituteName(text) {
+
           const first =
             state.visitorIdentity &&
             state.visitorIdentity.name
@@ -1507,60 +2394,6 @@
           );
         }
 
-        const restored = loadStoredState();
-
-        const isFreshSession = !restored;
-
-        const state = {
-          messages: restored
-            ? restored.messages
-            : [
-                {
-                  role: 'bot',
-                  text: welcomeMessage,
-                  cards: [],
-                },
-              ],
-
-          visitorMessageCount: restored
-            ? restored.visitorMessageCount
-            : 0,
-
-          leadPromptResolved: restored
-            ? restored.leadPromptResolved
-            : false,
-
-          isOpen: restored
-            ? !!restored.isOpen
-            : false,
-
-          ended: restored
-            ? !!restored.ended
-            : false,
-
-          sessionId:
-            restored && restored.sessionId
-              ? restored.sessionId
-              : createSessionId(),
-
-          visitorIdentity: restored
-            ? restored.visitorIdentity || null
-            : null,
-
-          persistChat:
-            restored &&
-            typeof restored.persistChat ===
-              'boolean'
-              ? restored.persistChat
-              : true,
-
-          testingPromptAnswered: restored
-            ? !!restored.testingPromptAnswered
-            : false,
-        };
-
-        let sessionId = state.sessionId;
-
         if (isFreshSession) {
           state.messages[0].text =
             substituteName(
@@ -1568,8 +2401,9 @@
             );
         }
 
+
         /* ============================================================
-           HTML
+           CONTAINER
         ============================================================ */
 
         const container =
@@ -1581,14 +2415,8 @@
         container.className =
           'ilf-widget-wrapper';
 
-        const botName =
-          config.botName ||
-          'Chat Assistant';
-
-        const firstLetter =
-          botName.charAt(0).toUpperCase();
-
         container.innerHTML = `
+
           <div
             id="ilf-expand-backdrop-${botId}"
             class="ilf-expand-backdrop"
@@ -1603,38 +2431,34 @@
 
               <div class="ilf-header-brand">
 
-                <div class="ilf-header-avatar">
+                ${
+                  config.logoUrl
+                    ? `
+                      <img
+                        src="${config.logoUrl}"
+                        alt=""
+                      />
+                    `
+                    : ''
+                }
 
-                  ${
-                    config.logoUrl
-                      ? `
-                        <img
-                          src="${escapeHtml(
-                            config.logoUrl
-                          )}"
-                          alt=""
-                        />
-                      `
-                      : `
-                        <span
-                          class="ilf-header-avatar-fallback"
-                        >
-                          ${escapeHtml(firstLetter)}
-                        </span>
-                      `
-                  }
+                <div>
 
-                </div>
-
-                <div class="ilf-header-info">
-
-                  <div class="ilf-header-name">
-                    ${escapeHtml(botName)}
-                  </div>
+                  <span>
+                    ${
+                      config.botName ||
+                      'Chat Assistant'
+                    }
+                  </span>
 
                   <div class="ilf-header-status">
-                    <span class="ilf-status-dot"></span>
-                    <span>Online</span>
+
+                    <span class="ilf-header-status-dot"></span>
+
+                    <span>
+                      Online
+                    </span>
+
                   </div>
 
                 </div>
@@ -1648,7 +2472,6 @@
                   class="ilf-icon-btn"
                   type="button"
                   title="More options"
-                  aria-label="More options"
                 >
                   ⋯
                 </button>
@@ -1658,7 +2481,6 @@
                   class="ilf-icon-btn"
                   type="button"
                   title="Minimize"
-                  aria-label="Minimize chat"
                 >
                   −
                 </button>
@@ -1689,7 +2511,7 @@
                     class="ilf-menu-item"
                     type="button"
                   >
-                    Contact support
+                    Open a ticket
                   </button>
 
                   <button
@@ -1707,48 +2529,42 @@
             </div>
 
             <div
+              class="ilf-messages-area"
               id="ilf-messages-${botId}"
-              class="ilf-messages"
             ></div>
 
             <div class="ilf-input-area">
 
-              <div class="ilf-input-row">
+              <input
+                type="text"
+                id="ilf-input-${botId}"
+                class="ilf-input-field"
+                placeholder="Type your message..."
+                autocomplete="off"
+              />
 
-                <input
-                  type="text"
-                  id="ilf-input-${botId}"
-                  class="ilf-input-field"
-                  placeholder="Type your message..."
-                  autocomplete="off"
-                  aria-label="Message"
-                />
+              <button
+                id="ilf-send-${botId}"
+                class="ilf-send-btn"
+                type="button"
+                aria-label="Send message"
+              >
 
-                <button
-                  id="ilf-send-${botId}"
-                  class="ilf-send-btn"
-                  type="button"
-                  aria-label="Send message"
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
                 >
-                  <svg
-                    class="ilf-send-icon"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="M22 2L11 13"></path>
-                    <path d="M22 2L15 22L11 13L2 9L22 2Z"></path>
-                  </svg>
-                </button>
+                  <path d="M22 2L11 13"></path>
+                  <path d="M22 2L15 22L11 13L2 9L22 2Z"></path>
+                </svg>
 
-              </div>
-
-              <div class="ilf-powered">
-                Powered by ${escapeHtml(botName)}
-              </div>
+              </button>
 
             </div>
 
@@ -1763,34 +2579,39 @@
 
             <svg
               id="ilf-icon-chat-${botId}"
-              class="ilf-trigger-icon"
+              width="24"
+              height="24"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="currentColor"
+              stroke="#FFFFFF"
               stroke-width="2"
               stroke-linecap="round"
               stroke-linejoin="round"
             >
               <path
-                d="M21 11.5a8.38 8.38 0 01-9
-                8.5 9.8 9.8 0 01-4-.8L3
-                21l1.8-4.2A8.5 8.5 0 013
-                11.5a8.38 8.38 0 019-8.5
-                8.38 8.38 0 019 8.5z"
+                d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
               ></path>
             </svg>
 
             <span
               id="ilf-icon-close-${botId}"
-              class="ilf-close-icon"
+              style="
+                display:none;
+                color:#ffffff;
+                font-size:19px;
+                font-weight:700;
+              "
             >
-              ×
+              ✕
             </span>
 
           </button>
         `;
 
-        document.body.appendChild(container);
+        document.body.appendChild(
+          container
+        );
+
 
         /* ============================================================
            ELEMENTS
@@ -1866,23 +2687,35 @@
             `ilf-icon-close-${botId}`
           );
 
+        const expandBackdrop =
+          document.getElementById(
+            `ilf-expand-backdrop-${botId}`
+          );
+
+
         /* ============================================================
            OPEN / CLOSE
         ============================================================ */
 
         function setOpen(isOpen) {
+
           chatBox.classList.toggle(
             'open',
             isOpen
           );
 
           chatIcon.style.display =
-            isOpen ? 'none' : 'block';
+            isOpen
+              ? 'none'
+              : 'block';
 
           closeIcon.style.display =
-            isOpen ? 'block' : 'none';
+            isOpen
+              ? 'block'
+              : 'none';
 
-          state.isOpen = isOpen;
+          state.isOpen =
+            isOpen;
 
           saveState();
 
@@ -1897,13 +2730,15 @@
               ) {
                 inputField.focus();
               }
-            }, 100);
+            }, 120);
           }
         }
 
         function toggleChat() {
           setOpen(
-            !chatBox.classList.contains('open')
+            !chatBox.classList.contains(
+              'open'
+            )
           );
         }
 
@@ -1917,6 +2752,7 @@
           toggleChat
         );
 
+
         /* ============================================================
            MENU
         ============================================================ */
@@ -1924,6 +2760,7 @@
         menuToggleBtn.addEventListener(
           'click',
           (e) => {
+
             e.stopPropagation();
 
             menuDropdown.classList.toggle(
@@ -1935,9 +2772,13 @@
         document.addEventListener(
           'click',
           (e) => {
+
             if (
-              !menuDropdown.contains(e.target) &&
-              e.target !== menuToggleBtn
+              !menuDropdown.contains(
+                e.target
+              ) &&
+              e.target !==
+                menuToggleBtn
             ) {
               menuDropdown.classList.remove(
                 'open'
@@ -1946,16 +2787,15 @@
           }
         );
 
+
         /* ============================================================
            EXPAND
         ============================================================ */
 
-        const expandBackdrop =
-          document.getElementById(
-            `ilf-expand-backdrop-${botId}`
-          );
+        function setExpanded(
+          isExpanded
+        ) {
 
-        function setExpanded(isExpanded) {
           container.classList.toggle(
             'ilf-expanded',
             isExpanded
@@ -1965,11 +2805,17 @@
             isExpanded
               ? 'Collapse window'
               : 'Expand window';
+
+          document.body.style.overflow =
+            isExpanded
+              ? 'hidden'
+              : '';
         }
 
         menuExpandBtn.addEventListener(
           'click',
           () => {
+
             menuDropdown.classList.remove(
               'open'
             );
@@ -1987,27 +2833,30 @@
           () => setExpanded(false)
         );
 
-        if (state.isOpen) {
-          setOpen(true);
-        }
 
         /* ============================================================
            STORAGE SYNC
         ============================================================ */
 
+        if (state.isOpen) {
+          setOpen(true);
+        }
+
         window.addEventListener(
           'storage',
           (e) => {
+
             if (
               e.key !== STORAGE_KEY ||
               !e.newValue
-            ) {
-              return;
-            }
+            ) return;
 
             try {
+
               const updated =
-                JSON.parse(e.newValue);
+                JSON.parse(
+                  e.newValue
+                );
 
               if (
                 typeof updated.isOpen ===
@@ -2017,38 +2866,51 @@
                     'open'
                   )
               ) {
-                setOpen(updated.isOpen);
+                setOpen(
+                  updated.isOpen
+                );
               }
+
             } catch {}
           }
         );
+
 
         /* ============================================================
            VIDEO
         ============================================================ */
 
         function openVideoModal(card) {
+
           const backdrop =
-            document.createElement('div');
+            document.createElement(
+              'div'
+            );
 
           backdrop.className =
             'ilf-video-modal-backdrop';
 
           const modal =
-            document.createElement('div');
+            document.createElement(
+              'div'
+            );
 
           modal.className =
             'ilf-video-modal';
 
           const closeBtn =
-            document.createElement('button');
+            document.createElement(
+              'button'
+            );
 
           closeBtn.className =
             'ilf-video-modal-close';
 
-          closeBtn.type = 'button';
+          closeBtn.type =
+            'button';
 
-          closeBtn.textContent = '×';
+          closeBtn.textContent =
+            '✕';
 
           let player;
 
@@ -2057,29 +2919,52 @@
               card.embedUrl
             )
           ) {
-            player =
-              document.createElement('video');
 
-            player.src = card.embedUrl;
-            player.controls = true;
-            player.autoplay = true;
-            player.playsInline = true;
+            player =
+              document.createElement(
+                'video'
+              );
+
+            player.src =
+              card.embedUrl;
+
+            player.controls =
+              true;
+
+            player.autoplay =
+              true;
+
+            player.playsInline =
+              true;
+
           } else {
-            player =
-              document.createElement('iframe');
 
-            player.src = card.embedUrl;
+            player =
+              document.createElement(
+                'iframe'
+              );
+
+            player.src =
+              card.embedUrl;
 
             player.allow =
               'autoplay; encrypted-media; picture-in-picture';
 
-            player.allowFullscreen = true;
+            player.allowFullscreen =
+              true;
           }
 
-          modal.appendChild(closeBtn);
-          modal.appendChild(player);
+          modal.appendChild(
+            closeBtn
+          );
 
-          backdrop.appendChild(modal);
+          modal.appendChild(
+            player
+          );
+
+          backdrop.appendChild(
+            modal
+          );
 
           document.body.appendChild(
             backdrop
@@ -2097,7 +2982,9 @@
           backdrop.addEventListener(
             'click',
             (e) => {
-              if (e.target === backdrop) {
+              if (
+                e.target === backdrop
+              ) {
                 close();
               }
             }
@@ -2114,8 +3001,9 @@
                 cx="12"
                 cy="12"
                 r="11"
-                fill="rgba(0,0,0,.38)"
+                fill="rgba(0,0,0,.35)"
               />
+
               <path
                 d="M10 8l6 4-6 4V8z"
                 fill="white"
@@ -2124,21 +3012,36 @@
           `;
         }
 
-        function siteLogoUrl(pageUrl) {
-          try {
-            const host =
-              new URL(pageUrl).hostname;
 
-            return (
-              `https://www.google.com/s2/favicons` +
-              `?sz=128&domain=${host}`
-            );
+        /* ============================================================
+           CARD HELPERS
+        ============================================================ */
+
+        function siteLogoUrl(
+          pageUrl
+        ) {
+
+          try {
+
+            const host =
+              new URL(
+                pageUrl
+              ).hostname;
+
+            return `
+              https://www.google.com/s2/favicons
+              ?sz=128&domain=${host}
+            `.replace(/\s/g, '');
+
           } catch {
             return null;
           }
         }
 
-        function buildCardEl(card) {
+        function buildCardEl(
+          card
+        ) {
+
           const el =
             document.createElement(
               card.type === 'video'
@@ -2151,15 +3054,24 @@
               ? 'ilf-card ilf-card-video'
               : 'ilf-card';
 
-          if (card.type === 'page') {
-            el.href = card.url;
-            el.target = '_blank';
+          if (
+            card.type === 'page'
+          ) {
+
+            el.href =
+              card.url;
+
+            el.target =
+              '_blank';
+
             el.rel =
               'noopener noreferrer';
           }
 
           const imgWrap =
-            document.createElement('div');
+            document.createElement(
+              'div'
+            );
 
           imgWrap.className =
             'ilf-card-img-wrap';
@@ -2168,22 +3080,29 @@
             !!card.image;
 
           const logoFallback =
-            siteLogoUrl(card.url);
+            siteLogoUrl(
+              card.url
+            );
 
           const initialSrc =
             card.image ||
             logoFallback;
 
           if (initialSrc) {
+
             const img =
-              document.createElement('img');
+              document.createElement(
+                'img'
+              );
 
             img.alt =
               card.title || '';
 
-            img.loading = 'lazy';
+            img.loading =
+              'lazy';
 
-            img.src = initialSrc;
+            img.src =
+              initialSrc;
 
             if (!hasPreviewImage) {
               imgWrap.classList.add(
@@ -2194,28 +3113,37 @@
             img.addEventListener(
               'error',
               () => {
+
                 if (
                   hasPreviewImage &&
                   logoFallback &&
                   img.src !==
                     logoFallback
                 ) {
+
                   img.src =
                     logoFallback;
 
                   imgWrap.classList.add(
                     'ilf-card-logo-fallback'
                   );
+
                 } else {
+
                   img.remove();
                 }
               }
             );
 
-            imgWrap.appendChild(img);
+            imgWrap.appendChild(
+              img
+            );
           }
 
-          if (card.type === 'video') {
+          if (
+            card.type === 'video'
+          ) {
+
             const overlay =
               document.createElement(
                 'div'
@@ -2233,7 +3161,8 @@
 
             el.addEventListener(
               'click',
-              () => openVideoModal(card)
+              () =>
+                openVideoModal(card)
             );
           }
 
@@ -2249,19 +3178,25 @@
             card.title ||
             card.url;
 
-          el.appendChild(imgWrap);
-          el.appendChild(titleEl);
+          el.appendChild(
+            imgWrap
+          );
+
+          el.appendChild(
+            titleEl
+          );
 
           return el;
         }
 
-        function renderCards(cards) {
+        function renderCards(
+          cards
+        ) {
+
           if (
             !cards ||
             !cards.length
-          ) {
-            return;
-          }
+          ) return;
 
           const wrap =
             document.createElement(
@@ -2273,19 +3208,21 @@
               ? 'ilf-cards-slider'
               : 'ilf-cards-single';
 
-          cards.forEach((card) => {
-            wrap.appendChild(
-              buildCardEl(card)
-            );
-          });
+          cards.forEach(
+            (card) =>
+              wrap.appendChild(
+                buildCardEl(card)
+              )
+          );
 
           messagesContainer.appendChild(
             wrap
           );
         }
 
+
         /* ============================================================
-           RENDER MESSAGES
+           MESSAGE RENDERING
         ============================================================ */
 
         function renderBotMessage(
@@ -2294,14 +3231,16 @@
           clickable,
           cards
         ) {
-          const wrap =
-            document.createElement('div');
 
-          wrap.className =
-            'ilf-message-wrap';
+          const wrap =
+            document.createElement(
+              'div'
+            );
 
           const bubble =
-            document.createElement('div');
+            document.createElement(
+              'div'
+            );
 
           bubble.className =
             'ilf-msg-bot';
@@ -2309,13 +3248,16 @@
           bubble.innerHTML =
             formatMessage(text);
 
-          wrap.appendChild(bubble);
+          wrap.appendChild(
+            bubble
+          );
 
           if (
             options &&
             options.length &&
             clickable
           ) {
+
             const optWrap =
               document.createElement(
                 'div'
@@ -2324,43 +3266,58 @@
             optWrap.className =
               'ilf-reply-options';
 
-            options.forEach((opt) => {
-              const btn =
-                document.createElement(
-                  'button'
+            options.forEach(
+              (opt) => {
+
+                const btn =
+                  document.createElement(
+                    'button'
+                  );
+
+                btn.className =
+                  'ilf-option-btn';
+
+                btn.type =
+                  'button';
+
+                btn.textContent =
+                  opt;
+
+                btn.addEventListener(
+                  'click',
+                  () => {
+
+                    optWrap.style.display =
+                      'none';
+
+                    if (
+                      isContactTrigger(
+                        opt
+                      )
+                    ) {
+
+                      renderUserMessage(
+                        opt
+                      );
+
+                      showLeadForm();
+
+                    } else {
+
+                      sendMessage(opt);
+                    }
+                  }
                 );
 
-              btn.className =
-                'ilf-option-btn';
+                optWrap.appendChild(
+                  btn
+                );
+              }
+            );
 
-              btn.type = 'button';
-
-              btn.textContent = opt;
-
-              btn.addEventListener(
-                'click',
-                () => {
-                  optWrap.style.display =
-                    'none';
-
-                  if (
-                    isContactTrigger(opt)
-                  ) {
-                    renderUserMessage(
-                      opt
-                    );
-
-                    showLeadForm();
-                  } else {
-                    sendMessage(opt);
-                  }
-                }
-              );
-
-              optWrap.appendChild(btn);
-            });
-
-            wrap.appendChild(optWrap);
+            wrap.appendChild(
+              optWrap
+            );
           }
 
           messagesContainer.appendChild(
@@ -2375,33 +3332,33 @@
           }
         }
 
-        function renderUserMessage(text) {
+        function renderUserMessage(
+          text
+        ) {
+
           const el =
-            document.createElement('div');
+            document.createElement(
+              'div'
+            );
 
           el.className =
-            'ilf-message-wrap';
-
-          const bubble =
-            document.createElement('div');
-
-          bubble.className =
             'ilf-msg-user';
 
-          bubble.textContent = text;
-
-          el.appendChild(bubble);
+          el.textContent =
+            text;
 
           messagesContainer.appendChild(
             el
           );
         }
 
+
         /* ============================================================
            QUICK OPTIONS
         ============================================================ */
 
         function renderQuickOptions() {
+
           if (!hasOptions) return;
 
           const existing =
@@ -2409,18 +3366,24 @@
               `ilf-options-container-${botId}`
             );
 
-          if (existing) existing.remove();
+          if (existing) {
+            existing.remove();
+          }
 
           const allOptions = [
             ...quickOptions,
             {
-              label: 'Something else',
-              answer: 'custom',
+              label:
+                'Something else',
+              answer:
+                'custom',
             },
           ];
 
           const optBox =
-            document.createElement('div');
+            document.createElement(
+              'div'
+            );
 
           optBox.id =
             `ilf-options-container-${botId}`;
@@ -2428,25 +3391,30 @@
           optBox.className =
             'ilf-reply-options';
 
-          allOptions.forEach((opt) => {
-            const btn =
-              document.createElement(
-                'button'
+          allOptions.forEach(
+            (opt) => {
+
+              const btn =
+                document.createElement(
+                  'button'
+                );
+
+              btn.className =
+                'ilf-option-btn';
+
+              btn.textContent =
+                opt.label;
+
+              btn.setAttribute(
+                'data-answer',
+                opt.answer
               );
 
-            btn.className =
-              'ilf-option-btn';
-
-            btn.textContent =
-              opt.label;
-
-            btn.setAttribute(
-              'data-answer',
-              opt.answer
-            );
-
-            optBox.appendChild(btn);
-          });
+              optBox.appendChild(
+                btn
+              );
+            }
+          );
 
           messagesContainer.appendChild(
             optBox
@@ -2456,94 +3424,126 @@
             optBox.querySelectorAll(
               '.ilf-option-btn'
             )
-          ).forEach((btn) => {
-            btn.addEventListener(
-              'click',
-              () => {
-                const label =
-                  btn.textContent;
+          ).forEach(
+            (btn) => {
 
-                const answer =
-                  btn.getAttribute(
-                    'data-answer'
+              btn.addEventListener(
+                'click',
+                () => {
+
+                  const label =
+                    btn.textContent;
+
+                  const answer =
+                    btn.getAttribute(
+                      'data-answer'
+                    );
+
+                  optBox.style.display =
+                    'none';
+
+                  renderUserMessage(
+                    label
                   );
 
-                optBox.style.display =
-                  'none';
+                  state.messages.push({
+                    role:
+                      'user',
+                    text:
+                      label,
+                  });
 
-                renderUserMessage(
-                  label
-                );
+                  saveState();
 
-                state.messages.push({
-                  role: 'user',
-                  text: label,
-                });
+                  if (
+                    isContactTrigger(
+                      label
+                    ) ||
+                    isContactTrigger(
+                      answer
+                    )
+                  ) {
 
-                saveState();
+                    showLeadForm();
 
-                if (
-                  isContactTrigger(
-                    label
-                  ) ||
-                  isContactTrigger(answer)
-                ) {
-                  showLeadForm();
-                } else if (
-                  answer === 'custom'
-                ) {
-                  inputField.focus();
+                  } else if (
+                    answer === 'custom'
+                  ) {
 
-                  setTimeout(() => {
-                    const followUp =
-                      'How can I help you today? Please type your request below.';
+                    inputField.focus();
 
-                    renderBotMessage(
-                      followUp,
-                      [],
-                      false
+                    setTimeout(
+                      () => {
+
+                        const followUp =
+                          'How can I help you today? Please type your request below.';
+
+                        renderBotMessage(
+                          followUp,
+                          [],
+                          false
+                        );
+
+                        state.messages.push({
+                          role:
+                            'bot',
+                          text:
+                            followUp,
+                        });
+
+                        saveState();
+
+                        messagesContainer.scrollTop =
+                          messagesContainer.scrollHeight;
+                      },
+                      300
                     );
 
-                    state.messages.push({
-                      role: 'bot',
-                      text: followUp,
-                    });
+                  } else {
 
-                    saveState();
+                    setTimeout(
+                      () => {
 
-                    messagesContainer.scrollTop =
-                      messagesContainer.scrollHeight;
-                  }, 250);
-                } else {
-                  setTimeout(() => {
-                    renderBotMessage(
-                      answer,
-                      [],
-                      false
+                        renderBotMessage(
+                          answer,
+                          [],
+                          false
+                        );
+
+                        state.messages.push({
+                          role:
+                            'bot',
+                          text:
+                            answer,
+                        });
+
+                        saveState();
+
+                        messagesContainer.scrollTop =
+                          messagesContainer.scrollHeight;
+                      },
+                      300
                     );
+                  }
 
-                    state.messages.push({
-                      role: 'bot',
-                      text: answer,
-                    });
-
-                    saveState();
-
-                    messagesContainer.scrollTop =
-                      messagesContainer.scrollHeight;
-                  }, 250);
+                  messagesContainer.scrollTop =
+                    messagesContainer.scrollHeight;
                 }
-
-                messagesContainer.scrollTop =
-                  messagesContainer.scrollHeight;
-              }
-            );
-          });
+              );
+            }
+          );
         }
 
+
+        /* ============================================================
+           HISTORY
+        ============================================================ */
+
         function renderConversationHistory() {
+
           state.messages.forEach(
             (msg, i) => {
+
               const isLast =
                 i ===
                 state.messages.length - 1;
@@ -2551,10 +3551,13 @@
               if (
                 msg.role === 'user'
               ) {
+
                 renderUserMessage(
                   msg.text
                 );
+
               } else {
+
                 renderBotMessage(
                   msg.text,
                   msg.options,
@@ -2580,21 +3583,25 @@
             messagesContainer.scrollHeight;
         }
 
+
         /* ============================================================
            PRE CHAT FORM
         ============================================================ */
 
         function renderPreChatForm() {
+
           const wrap =
-            document.createElement('div');
+            document.createElement(
+              'div'
+            );
 
           wrap.className =
             'ilf-pre-chat-form';
 
           wrap.innerHTML = `
             <p>
-              Before we get started, could you
-              share a few details?
+              Before we get started,
+              could you share a few details?
             </p>
 
             <input
@@ -2654,6 +3661,7 @@
           phoneInput.addEventListener(
             'input',
             (e) => {
+
               const atEnd =
                 e.target.selectionStart ===
                 e.target.value.length;
@@ -2675,6 +3683,7 @@
           submitBtn.addEventListener(
             'click',
             async () => {
+
               const name =
                 nameInput.value.trim();
 
@@ -2689,6 +3698,7 @@
                 !email ||
                 !phone
               ) {
+
                 alert(
                   'Please fill in your name, email, and phone to continue.'
                 );
@@ -2716,33 +3726,37 @@
               saveState();
 
               try {
+
                 await fetch(
                   `${baseUrl}/api/leads`,
                   {
-                    method: 'POST',
+                    method:
+                      'POST',
+
                     headers: {
                       'Content-Type':
                         'application/json',
                     },
-                    body: JSON.stringify({
-                      botId,
-                      name,
-                      email,
-                      phone,
-                      message:
-                        '(Captured automatically when the visitor started a chat)',
-                      sourceUrl:
-                        window.location.href,
-                    }),
+
+                    body:
+                      JSON.stringify({
+                        botId,
+                        name,
+                        email,
+                        phone,
+                        message:
+                          '(Captured automatically when the visitor started a chat)',
+                        sourceUrl:
+                          window.location.href,
+                      }),
                   }
                 );
+
               } catch {}
 
               wrap.remove();
 
               renderConversationHistory();
-
-              inputField.focus();
             }
           );
         }
@@ -2751,27 +3765,31 @@
           preChatFormEnabled &&
           !state.visitorIdentity;
 
-        if (needsPreChatForm) {
+        if (
+          needsPreChatForm
+        ) {
           renderPreChatForm();
         } else {
           renderConversationHistory();
         }
+
 
         /* ============================================================
            END CHAT
         ============================================================ */
 
         function renderEndedBlock() {
+
           if (
             document.getElementById(
               `ilf-ended-${botId}`
             )
-          ) {
-            return;
-          }
+          ) return;
 
           const block =
-            document.createElement('div');
+            document.createElement(
+              'div'
+            );
 
           block.id =
             `ilf-ended-${botId}`;
@@ -2781,7 +3799,7 @@
 
           block.innerHTML = `
             <p>
-              This conversation has ended.
+              This chat has ended.
             </p>
 
             <button
@@ -2811,36 +3829,41 @@
         }
 
         function buildTranscriptText() {
+
           const botLabel =
             config.botName ||
             'Assistant';
 
           const lines =
-            state.messages.map((m) => {
-              const speaker =
-                m.role === 'user'
-                  ? 'You'
-                  : botLabel;
+            state.messages.map(
+              (m) => {
 
-              let entry =
-                `${speaker}: ${m.text}`;
+                const speaker =
+                  m.role === 'user'
+                    ? 'You'
+                    : botLabel;
 
-              if (
-                m.cards &&
-                m.cards.length
-              ) {
-                entry +=
-                  '\n' +
-                  m.cards
-                    .map(
-                      (c) =>
-                        `  • ${c.title}: ${c.url}`
-                    )
-                    .join('\n');
+                let entry =
+                  `${speaker}: ${m.text}`;
+
+                if (
+                  m.cards &&
+                  m.cards.length
+                ) {
+
+                  entry +=
+                    '\n' +
+                    m.cards
+                      .map(
+                        (c) =>
+                          `  • ${c.title}: ${c.url}`
+                      )
+                      .join('\n');
+                }
+
+                return entry;
               }
-
-              return entry;
-            });
+            );
 
           const header =
             `Chat Transcript — ${botLabel}\n` +
@@ -2855,10 +3878,14 @@
         }
 
         function downloadTranscript() {
+
           try {
+
             const blob =
               new Blob(
-                [buildTranscriptText()],
+                [
+                  buildTranscriptText(),
+                ],
                 {
                   type:
                     'text/plain;charset=utf-8',
@@ -2866,17 +3893,24 @@
               );
 
             const url =
-              URL.createObjectURL(blob);
+              URL.createObjectURL(
+                blob
+              );
 
             const a =
-              document.createElement('a');
+              document.createElement(
+                'a'
+              );
 
-            a.href = url;
+            a.href =
+              url;
 
             a.download =
               `chat-transcript-${botId}-${Date.now()}.txt`;
 
-            document.body.appendChild(a);
+            document.body.appendChild(
+              a
+            );
 
             a.click();
 
@@ -2889,6 +3923,7 @@
                 ),
               1000
             );
+
           } catch (err) {
             console.error(
               'Transcript download failed:',
@@ -2898,7 +3933,9 @@
         }
 
         function endChat() {
-          if (state.ended) return;
+
+          if (state.ended)
+            return;
 
           const proceed =
             confirm(
@@ -2916,22 +3953,28 @@
             downloadTranscript();
           }
 
-          state.ended = true;
+          state.ended =
+            true;
 
           saveState();
 
-          inputField.disabled = true;
+          inputField.disabled =
+            true;
 
-          sendBtn.disabled = true;
+          sendBtn.disabled =
+            true;
 
-          menuEndBtn.disabled = true;
+          menuEndBtn.disabled =
+            true;
 
-          menuTicketBtn.disabled = true;
+          menuTicketBtn.disabled =
+            true;
 
           renderEndedBlock();
         }
 
         function resetConversationState() {
+
           try {
             localStorage.removeItem(
               STORAGE_KEY
@@ -2946,22 +3989,28 @@
 
           state.messages = [
             {
-              role: 'bot',
-              text: substituteName(
-                welcomeMessage
-              ),
-              cards: [],
+              role:
+                'bot',
+              text:
+                substituteName(
+                  welcomeMessage
+                ),
+              cards:
+                [],
             },
           ];
 
-          state.visitorMessageCount = 0;
+          state.visitorMessageCount =
+            0;
 
           state.leadPromptResolved =
             false;
 
-          state.ended = false;
+          state.ended =
+            false;
 
-          state.persistChat = true;
+          state.persistChat =
+            true;
 
           state.testingPromptAnswered =
             false;
@@ -2981,13 +4030,17 @@
           messagesContainer.scrollTop =
             messagesContainer.scrollHeight;
 
-          inputField.disabled = false;
+          inputField.disabled =
+            false;
 
-          sendBtn.disabled = false;
+          sendBtn.disabled =
+            false;
 
-          menuEndBtn.disabled = false;
+          menuEndBtn.disabled =
+            false;
 
-          menuTicketBtn.disabled = false;
+          menuTicketBtn.disabled =
+            false;
 
           saveState();
 
@@ -3001,6 +4054,7 @@
         menuEndBtn.addEventListener(
           'click',
           () => {
+
             menuDropdown.classList.remove(
               'open'
             );
@@ -3012,6 +4066,7 @@
         menuTranscriptBtn.addEventListener(
           'click',
           () => {
+
             menuDropdown.classList.remove(
               'open'
             );
@@ -3023,6 +4078,7 @@
         menuTicketBtn.addEventListener(
           'click',
           () => {
+
             menuDropdown.classList.remove(
               'open'
             );
@@ -3032,17 +4088,29 @@
         );
 
         if (state.ended) {
-          inputField.disabled = true;
-          sendBtn.disabled = true;
-          menuEndBtn.disabled = true;
-          menuTicketBtn.disabled = true;
+
+          inputField.disabled =
+            true;
+
+          sendBtn.disabled =
+            true;
+
+          menuEndBtn.disabled =
+            true;
+
+          menuTicketBtn.disabled =
+            true;
         }
+
 
         /* ============================================================
            LEAD CAPTURE
         ============================================================ */
 
-        function formatPhoneAsTyped(value) {
+        function formatPhoneAsTyped(
+          value
+        ) {
+
           const cleaned =
             value.replace(
               /[^\d+]/g,
@@ -3062,11 +4130,15 @@
               ''
             );
 
-          if (digits.length <= 3) {
+          if (
+            digits.length <= 3
+          ) {
             return digits;
           }
 
-          if (digits.length <= 6) {
+          if (
+            digits.length <= 6
+          ) {
             return `(${digits.slice(
               0,
               3
@@ -3079,15 +4151,17 @@
           )}) ${digits.slice(
             3,
             6
-          )}-${digits.slice(6, 10)}`;
+          )}-${digits.slice(
+            6,
+            10
+          )}`;
         }
 
         function showLeadForm() {
+
           if (
             state.leadPromptResolved
-          ) {
-            return;
-          }
+          ) return;
 
           if (
             document.getElementById(
@@ -3098,7 +4172,9 @@
           }
 
           const formWrapper =
-            document.createElement('div');
+            document.createElement(
+              'div'
+            );
 
           formWrapper.className =
             'ilf-lead-form';
@@ -3198,6 +4274,7 @@
           phoneInput.addEventListener(
             'input',
             (e) => {
+
               const cursorAtEnd =
                 e.target.selectionStart ===
                 e.target.value.length;
@@ -3219,6 +4296,7 @@
           cancelBtn.addEventListener(
             'click',
             () => {
+
               formWrapper.remove();
 
               state.leadPromptResolved =
@@ -3231,6 +4309,7 @@
           submitBtn.addEventListener(
             'click',
             async () => {
+
               const name =
                 nameInput.value.trim();
 
@@ -3243,7 +4322,11 @@
               const message =
                 messageInput.value.trim();
 
-              if (!name || !email) {
+              if (
+                !name ||
+                !email
+              ) {
+
                 alert(
                   'Please enter your name and email.'
                 );
@@ -3258,33 +4341,38 @@
                 'Sending...';
 
               try {
+
                 const res =
                   await fetch(
                     `${baseUrl}/api/leads`,
                     {
-                      method: 'POST',
+                      method:
+                        'POST',
+
                       headers: {
                         'Content-Type':
                           'application/json',
                       },
-                      body: JSON.stringify({
-                        botId,
-                        name,
-                        email,
-                        phone:
-                          phone ||
-                          undefined,
-                        message:
-                          message ||
-                          undefined,
-                        sourceUrl:
-                          window.location
-                            .href,
-                      }),
+
+                      body:
+                        JSON.stringify({
+                          botId,
+                          name,
+                          email,
+                          phone:
+                            phone ||
+                            undefined,
+                          message:
+                            message ||
+                            undefined,
+                          sourceUrl:
+                            window.location.href,
+                        }),
                     }
                   );
 
                 if (res.ok) {
+
                   state.leadPromptResolved =
                     true;
 
@@ -3292,12 +4380,14 @@
 
                   formWrapper.innerHTML = `
                     <p>
-                      Thanks,
-                      ${escapeHtml(name)}!
-                      We'll be in touch soon.
+                      Thanks, ${escapeHtml(
+                        name
+                      )}! We'll be in touch soon.
                     </p>
                   `;
+
                 } else {
+
                   const data =
                     await res
                       .json()
@@ -3307,7 +4397,7 @@
 
                   alert(
                     data.error ||
-                      'Could not submit. Please try again.'
+                      'Could not submit — please try again.'
                   );
 
                   submitBtn.disabled =
@@ -3316,9 +4406,11 @@
                   submitBtn.textContent =
                     'Send request';
                 }
+
               } catch {
+
                 alert(
-                  'Network error. Please try again.'
+                  'Network error — please try again.'
                 );
 
                 submitBtn.disabled =
@@ -3334,6 +4426,7 @@
           );
         }
 
+
         /* ============================================================
            CHAT
         ============================================================ */
@@ -3344,17 +4437,21 @@
         const CONTACT_RE =
           /contact\s*(us|support)|talk\s*to\s*(a\s*|our\s*)?(support|human|team|agent|someone)|speak\s*(to|with)\s*(a\s*|our\s*)?(support|human|team|agent|someone)|open\s*a\s*ticket|get\s*in\s*touch|customer\s*support/i;
 
-        function isContactTrigger(text) {
-          return (
-            !!text &&
-            CONTACT_RE.test(text)
-          );
+        function isContactTrigger(
+          text
+        ) {
+          return !!text &&
+            CONTACT_RE.test(
+              text
+            );
         }
 
         async function sendMessage(
           presetText
         ) {
-          if (state.ended) return;
+
+          if (state.ended)
+            return;
 
           const text =
             presetText !== undefined
@@ -3363,20 +4460,28 @@
 
           if (!text) return;
 
-          if (isContactTrigger(text)) {
-            renderUserMessage(text);
+          if (
+            isContactTrigger(text)
+          ) {
+
+            renderUserMessage(
+              text
+            );
 
             state.messages.push({
-              role: 'user',
+              role:
+                'user',
               text,
             });
 
             saveState();
 
             if (
-              presetText === undefined
+              presetText ===
+              undefined
             ) {
-              inputField.value = '';
+              inputField.value =
+                '';
             }
 
             const optBox =
@@ -3397,7 +4502,8 @@
           const isFirstRealMessage =
             state.messages.filter(
               (m) =>
-                m.role === 'user'
+                m.role ===
+                'user'
             ).length === 0;
 
           if (
@@ -3405,6 +4511,7 @@
             !state.testingPromptAnswered &&
             TESTING_RE.test(text)
           ) {
+
             state.testingPromptAnswered =
               true;
 
@@ -3420,19 +4527,24 @@
                 'none';
             }
 
-            renderUserMessage(text);
+            renderUserMessage(
+              text
+            );
 
             state.messages.push({
-              role: 'user',
+              role:
+                'user',
               text,
             });
 
             saveState();
 
             if (
-              presetText === undefined
+              presetText ===
+              undefined
             ) {
-              inputField.value = '';
+              inputField.value =
+                '';
             }
 
             const askText =
@@ -3442,9 +4554,6 @@
               document.createElement(
                 'div'
               );
-
-            wrap.className =
-              'ilf-message-wrap';
 
             const bubble =
               document.createElement(
@@ -3474,50 +4583,55 @@
             [
               'Yes, save it',
               "No, don't save it",
-            ].forEach((label) => {
-              const btn =
-                document.createElement(
-                  'button'
-                );
+            ].forEach(
+              (label) => {
 
-              btn.className =
-                'ilf-option-btn';
+                const btn =
+                  document.createElement(
+                    'button'
+                  );
 
-              btn.type = 'button';
+                btn.className =
+                  'ilf-option-btn';
 
-              btn.textContent =
-                label;
+                btn.type =
+                  'button';
 
-              btn.addEventListener(
-                'click',
-                () => {
-                  optWrap.style.display =
-                    'none';
+                btn.textContent =
+                  label;
 
-                  state.persistChat =
-                    label.startsWith(
-                      'Yes'
+                btn.addEventListener(
+                  'click',
+                  () => {
+
+                    optWrap.style.display =
+                      'none';
+
+                    state.persistChat =
+                      label.startsWith(
+                        'Yes'
+                      );
+
+                    state.visitorMessageCount +=
+                      1;
+
+                    saveState();
+
+                    renderUserMessage(
+                      label
                     );
 
-                  state.visitorMessageCount +=
-                    1;
+                    sendMessageToApi(
+                      text
+                    );
+                  }
+                );
 
-                  saveState();
-
-                  renderUserMessage(
-                    label
-                  );
-
-                  sendMessageToApi(
-                    text
-                  );
-                }
-              );
-
-              optWrap.appendChild(
-                btn
-              );
-            });
+                optWrap.appendChild(
+                  btn
+                );
+              }
+            );
 
             wrap.appendChild(
               optWrap
@@ -3533,10 +4647,13 @@
             return;
           }
 
-          renderUserMessage(text);
+          renderUserMessage(
+            text
+          );
 
           state.messages.push({
-            role: 'user',
+            role:
+              'user',
             text,
           });
 
@@ -3546,9 +4663,11 @@
           saveState();
 
           if (
-            presetText === undefined
+            presetText ===
+            undefined
           ) {
-            inputField.value = '';
+            inputField.value =
+              '';
           }
 
           messagesContainer.scrollTop =
@@ -3569,6 +4688,7 @@
           );
         }
 
+
         /* ============================================================
            API
         ============================================================ */
@@ -3576,21 +4696,20 @@
         async function sendMessageToApi(
           text
         ) {
+
           const loadingMsg =
             document.createElement(
               'div'
             );
 
           loadingMsg.className =
-            'ilf-message-wrap';
+            'ilf-msg-bot';
 
           loadingMsg.innerHTML = `
-            <div class="ilf-msg-bot">
-              <div class="ilf-typing">
-                <span></span>
-                <span></span>
-                <span></span>
-              </div>
+            <div class="ilf-typing">
+              <span></span>
+              <span></span>
+              <span></span>
             </div>
           `;
 
@@ -3605,65 +4724,69 @@
             state.messages
               .slice(0, -1)
               .slice(-8)
-              .map((m) => ({
-                role:
-                  m.role === 'user'
-                    ? 'user'
-                    : 'assistant',
+              .map(
+                (m) => ({
+                  role:
+                    m.role ===
+                    'user'
+                      ? 'user'
+                      : 'assistant',
 
-                content: m.text,
-              }));
+                  content:
+                    m.text,
+                })
+              );
 
           let replyText =
             'Sorry, something went wrong processing your request.';
 
-          let replyOptions = [];
+          let replyOptions =
+            [];
 
-          let replyCards = [];
+          let replyCards =
+            [];
 
           try {
+
             const res =
               await fetch(
                 `${baseUrl}/api/chat`,
                 {
-                  method: 'POST',
+                  method:
+                    'POST',
 
                   headers: {
                     'Content-Type':
                       'application/json',
                   },
 
-                  body: JSON.stringify({
-                    botId,
-                    message: text,
-                    history,
-                    sessionId:
-                      state.sessionId,
+                  body:
+                    JSON.stringify({
+                      botId,
+                      message:
+                        text,
+                      history,
+                      sessionId:
+                        state.sessionId,
 
-                    visitorName:
-                      state.visitorIdentity
-                        ? state
-                            .visitorIdentity
-                            .name
-                        : undefined,
+                      visitorName:
+                        state.visitorIdentity
+                          ? state.visitorIdentity.name
+                          : undefined,
 
-                    visitorEmail:
-                      state.visitorIdentity
-                        ? state
-                            .visitorIdentity
-                            .email
-                        : undefined,
+                      visitorEmail:
+                        state.visitorIdentity
+                          ? state.visitorIdentity.email
+                          : undefined,
 
-                    visitorPhone:
-                      state.visitorIdentity
-                        ? state
-                            .visitorIdentity
-                            .phone
-                        : undefined,
+                      visitorPhone:
+                        state.visitorIdentity
+                          ? state.visitorIdentity.phone
+                          : undefined,
 
-                    persist:
-                      state.persistChat,
-                  }),
+                      persist:
+                        state.persistChat,
+                    }),
                 }
               );
 
@@ -3688,7 +4811,9 @@
               )
                 ? data.cards
                 : [];
+
           } catch {
+
             replyText =
               'Network error. Could not reach AI engine.';
           }
@@ -3703,10 +4828,14 @@
           );
 
           state.messages.push({
-            role: 'bot',
-            text: replyText,
-            options: replyOptions,
-            cards: replyCards,
+            role:
+              'bot',
+            text:
+              replyText,
+            options:
+              replyOptions,
+            cards:
+              replyCards,
           });
 
           saveState();
@@ -3725,6 +4854,7 @@
           }
         }
 
+
         /* ============================================================
            EVENTS
         ============================================================ */
@@ -3737,7 +4867,12 @@
         inputField.addEventListener(
           'keydown',
           (e) => {
-            if (e.key === 'Enter') {
+
+            if (
+              e.key === 'Enter' &&
+              !e.shiftKey
+            ) {
+
               e.preventDefault();
 
               sendMessage();
@@ -3745,27 +4880,47 @@
           }
         );
 
+
         /* ============================================================
-           RESIZE / MOBILE
+           ESCAPE KEY
         ============================================================ */
 
-        window.addEventListener(
-          'resize',
-          () => {
+        document.addEventListener(
+          'keydown',
+          (e) => {
+
             if (
-              container.classList.contains(
-                'ilf-expanded'
-              )
+              e.key === 'Escape'
             ) {
-              messagesContainer.scrollTop =
-                messagesContainer.scrollHeight;
+
+              if (
+                container.classList.contains(
+                  'ilf-expanded'
+                )
+              ) {
+
+                setExpanded(
+                  false
+                );
+
+                return;
+              }
+
+              if (
+                chatBox.classList.contains(
+                  'open'
+                )
+              ) {
+                setOpen(false);
+              }
             }
           }
         );
       })
+
       .catch((err) => {
         console.error(
-          'Bot widget initialization failed:',
+          'Chat widget initialization failed:',
           err
         );
       });
@@ -3775,11 +4930,14 @@
     document.readyState ===
     'loading'
   ) {
+
     document.addEventListener(
       'DOMContentLoaded',
       initWidget
     );
+
   } else {
+
     initWidget();
   }
 })();
