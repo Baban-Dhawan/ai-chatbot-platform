@@ -273,16 +273,7 @@ export default function ChatsPage({
 
                 {/* Card bottom */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-
-                    {conversation.visitor_phone && (
-                      <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500">
-                        <Phone className="w-3.5 h-3.5 text-slate-400" />
-                        {conversation.visitor_phone}
-                      </span>
-                    )}
-                  </div>
-
+                  
                   <div className="flex items-center gap-1.5 text-[10px] text-slate-400 shrink-0">
                     <Clock className="w-3 h-3" />
 
@@ -290,6 +281,11 @@ export default function ChatsPage({
                       {formatDate(conversation.last_message_at)}
                     </span>
                   </div>
+
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+delete chat option
+                  </div>
+
                 </div>
               </button>
             ))}
@@ -324,6 +320,10 @@ export default function ChatsPage({
                     {openConversation.visitor_email ||
                       'No email provided'}
                   </p>
+                  <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                   {conversation.visitor_phone || 'No phone number provided'
+                    }
+                    </p>
                 </div>
               </div>
 
