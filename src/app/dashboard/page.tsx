@@ -14,6 +14,7 @@ import {
   Layers3,
   Circle,
   X,
+  ExternalLink,
 } from 'lucide-react';
 
 interface Project {
