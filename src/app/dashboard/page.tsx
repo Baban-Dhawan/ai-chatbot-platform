@@ -25,6 +25,9 @@ interface Project {
 }
 
 export default function DashboardPage() {
+
+  const [siteUrl, setSiteUrl] = useState('');
+  
   const router = useRouter();
 
   const [projects, setProjects] = useState<Project[]>([]);
@@ -535,7 +538,7 @@ export default function DashboardPage() {
                           onChange={(e) =>
                             setSiteUrl(e.target.value)
                           }
-                          className={`${inputClass} pl-10`}
+                          className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-indigo-500"
                         />
 
                 <p className="text-[11px] text-slate-400 mt-1">
