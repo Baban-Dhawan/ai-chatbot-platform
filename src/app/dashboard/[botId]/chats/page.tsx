@@ -235,7 +235,7 @@ export default function ChatsPage({
             </div>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-3 gap-4">
             {conversations.map((conversation) => (
               <button
                 key={conversation.id}
