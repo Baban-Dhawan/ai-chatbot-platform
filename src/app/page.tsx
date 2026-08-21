@@ -70,12 +70,20 @@ export default function LoginPage() {
         <div className="absolute -bottom-40 -left-40 h-96 w-96 rounded-full bg-violet-100/40 blur-3xl" />
       </div>
 
+      
       {/* =========================================================
-          TOP NAVIGATION
+          MAIN
       ========================================================= */}
-      <header className="relative z-10 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
-        <div className="mx-auto flex h-[68px] max-w-[1440px] items-center px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
+      <main className="relative z-10 flex min-h-[calc(100vh-68px)] items-center justify-center px-4 py-10 sm:px-6">
+        <div className="w-full max-w-[430px]">
+          {/* =====================================================
+              LOGIN CARD
+          ===================================================== */}
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-200/50">
+            {/* Card Header */}
+            <div className="px-6 pb-5 pt-7 sm:px-8 sm:pt-8">
+
+             <div className="flex items-center gap-3 mb-5 justify-center">
             {/* Logo */}
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 shadow-lg shadow-indigo-500/20">
               <Bot className="h-5 w-5 text-white" />
@@ -91,25 +99,6 @@ export default function LoginPage() {
                 AI Assistant Platform
               </div>
             </div>
-          </div>
-        </div>
-      </header>
-
-      {/* =========================================================
-          MAIN
-      ========================================================= */}
-      <main className="relative z-10 flex min-h-[calc(100vh-68px)] items-center justify-center px-4 py-10 sm:px-6">
-        <div className="w-full max-w-[430px]">
-          {/* =====================================================
-              LOGIN CARD
-          ===================================================== */}
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-200/50">
-            {/* Card Header */}
-            <div className="px-6 pb-5 pt-7 sm:px-8 sm:pt-8">
-              {/* Icon */}
-              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50">
-                <Bot className="h-6 w-6 text-indigo-600" />
-              </div>
 
               <h1 className="text-xl font-bold tracking-tight text-slate-900">
                 Welcome back
