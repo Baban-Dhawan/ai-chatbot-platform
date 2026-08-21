@@ -260,6 +260,9 @@ export default function ChatsPage({
                         {conversation.visitor_email ||
                           'No email provided'}
                       </p>
+                      <p className="text-[10px] text-slate-400 truncate mt-0.5">
+  {conversation.visitor_phone || 'No phone number provided'}
+</p>
                     </div>
                   </div>
 
@@ -283,7 +286,6 @@ export default function ChatsPage({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-delete chat option
                   </div>
 
                 </div>
