@@ -708,7 +708,7 @@
             padding: 11px 13px;
 
             border-radius:
-              0px
+              2px
               17px
               17px
               17px;
@@ -749,7 +749,7 @@
 
             border-radius:
               17px
-              0px
+              2px
               17px
               17px;
 
