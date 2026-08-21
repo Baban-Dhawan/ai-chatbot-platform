@@ -15,6 +15,7 @@ import {
   Layers3,
   Circle,
   X,
+  Bot,
 } from 'lucide-react';
 
 interface Project {
@@ -177,6 +178,7 @@ export default function DashboardPage() {
                   AI Assistant Platform
                 </div>
               </div>
+            </div>
 
           <div className="flex items-center gap-2">
             <button
