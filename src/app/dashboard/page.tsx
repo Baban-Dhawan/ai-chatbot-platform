@@ -15,7 +15,6 @@ import {
   Layers3,
   Circle,
   X,
-  Bot,
 } from 'lucide-react';
 
 interface Project {
