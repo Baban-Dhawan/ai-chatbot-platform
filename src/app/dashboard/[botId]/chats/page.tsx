@@ -321,9 +321,8 @@ delete chat option
                       'No email provided'}
                   </p>
                   <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                   {conversation.visitor_phone || 'No phone number provided'
-                    }
-                    </p>
+  {openConversation.visitor_phone || 'No phone number provided'}
+</p>
                 </div>
               </div>
 
