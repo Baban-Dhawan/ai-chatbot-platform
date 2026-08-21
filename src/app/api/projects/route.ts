@@ -37,6 +37,7 @@ export async function GET() {
       welcomeMessage: b.welcome_message,
       botActive: b.bot_active,
       createdAt: b.created_at,
+      siteUrl: b.site_url,
     }));
 
     return NextResponse.json({ projects }, { status: 200, headers: corsHeaders() });
@@ -53,6 +54,7 @@ export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
     const botName = body.botName || 'New Chatbot';
+    const siteUrl = body.siteUrl || null;
 
     const newBotId = `bot_${Date.now()}`;
 
@@ -61,6 +63,7 @@ export async function POST(req: Request) {
       .insert({
         id: newBotId,
         bot_name: botName,
+        site_url: siteUrl,
         welcome_message:
           "Hi {name}! You're speaking with our AI Agent. I can help with most questions right away, but if I can't resolve it, I'll make sure to connect you to our support team.",
         quick_options: [],

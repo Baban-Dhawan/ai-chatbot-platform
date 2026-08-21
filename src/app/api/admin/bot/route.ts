@@ -52,6 +52,8 @@ export async function GET(req: Request) {
     preChatFormEnabled: data.pre_chat_form_enabled,
     logoUrl: data.logo_url,
     faviconUrl: data.favicon_url,
+    siteUrl: data.site_url,
+    helpFaqs: data.help_faqs || [],
   };
 
   return NextResponse.json(config, { status: 200 });

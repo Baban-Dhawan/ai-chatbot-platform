@@ -191,14 +191,14 @@
 
           .ilf-widget-wrapper.ilf-expanded .ilf-chat-window {
             position: fixed !important;
-            top: 5vh !important;
+            top: 50% !important;
             left: 50% !important;
             bottom: auto !important;
             right: auto !important;
-            transform: translateX(-50%);
-            width: min(480px, 92vw) !important;
-            height: 90vh !important;
-            max-height: 800px;
+            transform: translate(-50%, -50%);
+            width: min(760px, 94vw) !important;
+            height: min(620px, 82vh) !important;
+            max-height: 660px;
           }
 
           .ilf-expand-backdrop {
@@ -712,6 +712,7 @@
         container.className = 'ilf-widget-wrapper';
 
         container.innerHTML = `
+          <div id="ilf-expand-backdrop-${botId}" class="ilf-expand-backdrop"></div>
           <div id="ilf-chat-box-${botId}" class="ilf-chat-window">
             <div class="ilf-chat-header">
               <div class="ilf-header-brand">
@@ -799,10 +800,20 @@
           }
         });
 
+        const expandBackdrop = document.getElementById(`ilf-expand-backdrop-${botId}`);
+
+        function setExpanded(isExpanded) {
+          container.classList.toggle('ilf-expanded', isExpanded);
+          menuExpandBtn.textContent = isExpanded ? 'Collapse window' : 'Expand window';
+        }
+        setExpanded(false);
+
         menuExpandBtn.addEventListener('click', () => {
           menuDropdown.classList.remove('open');
-          container.classList.toggle('ilf-expanded');
+          setExpanded(!container.classList.contains('ilf-expanded'));
         });
+
+        expandBackdrop.addEventListener('click', () => setExpanded(false));
 
         // Reopen automatically if the visitor had it open before a page
         // refresh, or if this is a new tab of the same site (localStorage
@@ -976,7 +987,12 @@
                 // Hide the whole options row the moment one is picked, so
                 // the other choices disappear instead of just disabling.
                 optWrap.style.display = 'none';
-                sendMessage(opt);
+                if (isContactTrigger(opt)) {
+                  renderUserMessage(opt);
+                  showLeadForm();
+                } else {
+                  sendMessage(opt);
+                }
               });
               optWrap.appendChild(btn);
             });
@@ -1022,7 +1038,6 @@
               const label = btn.textContent;
               const answer = btn.getAttribute('data-answer');
 
-
               // Hide the entire quick-options box the instant any option is
               // clicked, so the other choices are removed, not just disabled.
               optBox.style.display = 'none';
@@ -1031,7 +1046,9 @@
               state.messages.push({ role: 'user', text: label });
               saveState();
 
-              if (answer === 'custom') {
+              if (isContactTrigger(label) || isContactTrigger(answer)) {
+                showLeadForm();
+              } else if (answer === 'custom') {
                 inputField.focus();
                 setTimeout(() => {
                   const followUp = 'How can I help you today? Please type your request below.';
@@ -1386,11 +1403,29 @@
 
         // --- Sending messages ---
         const TESTING_RE = /^(test|testing)([\s.!]+(test|testing))*[\s.!]*$/i;
+        const CONTACT_RE = /contact\s*(us|support)|talk\s*to\s*(a\s*|our\s*)?(support|human|team|agent|someone)|speak\s*(to|with)\s*(a\s*|our\s*)?(support|human|team|agent|someone)|open\s*a\s*ticket|get\s*in\s*touch|customer\s*support/i;
+
+        function isContactTrigger(text) {
+          return !!text && CONTACT_RE.test(text);
+        }
 
         async function sendMessage(presetText) {
           if (state.ended) return;
           const text = presetText !== undefined ? presetText : inputField.value.trim();
           if (!text) return;
+
+          // Typing something like "contact support" directly opens the
+          // ticket form instead of going to the AI.
+          if (isContactTrigger(text)) {
+            renderUserMessage(text);
+            state.messages.push({ role: 'user', text });
+            saveState();
+            if (presetText === undefined) inputField.value = '';
+            const optBox = document.getElementById(`ilf-options-container-${botId}`);
+            if (optBox) optBox.style.display = 'none';
+            showLeadForm();
+            return;
+          }
 
           // If the very first thing a visitor sends looks like a test
           // message ("test", "testing testing", etc.), ask once whether

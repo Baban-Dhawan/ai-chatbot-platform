@@ -22,7 +22,7 @@ const STATUS_STYLES: Record<Lead['status'], string> = {
   converted: 'bg-emerald-100 text-emerald-700',
 };
 
-export default function LeadsPage({ params }: { params: Promise<{ botId: string }> }) {
+export default function TicketsPage({ params }: { params: Promise<{ botId: string }> }) {
   const { botId } = use(params);
 
   const [leads, setLeads] = useState<Lead[]>([]);
@@ -70,7 +70,7 @@ export default function LeadsPage({ params }: { params: Promise<{ botId: string 
   };
 
   const deleteLead = async (leadId: string) => {
-    if (!confirm('Delete this lead? This cannot be undone.')) return;
+    if (!confirm('Delete this ticket? This cannot be undone.')) return;
     setDeletingId(leadId);
     try {
       const res = await fetch(`/api/leads?leadId=${leadId}`, { method: 'DELETE' });
@@ -91,20 +91,20 @@ export default function LeadsPage({ params }: { params: Promise<{ botId: string 
           <Link href={`/dashboard/${botId}`} className="text-xs text-indigo-600 hover:underline">
             ← Back to Bot Config
           </Link>
-          <h1 className="text-xl font-bold text-slate-900 mt-1">Leads</h1>
-          <p className="text-xs text-slate-400">Captured from the chat widget for this bot</p>
+          <h1 className="text-xl font-bold text-slate-900 mt-1">Tickets</h1>
+          <p className="text-xs text-slate-400">Support requests captured from the chat widget for this bot</p>
         </div>
 
         {loading ? (
           <div className="flex items-center gap-2 text-xs text-slate-400 py-8">
             <Loader2 className="w-4 h-4 animate-spin" />
-            Loading leads...
+            Loading tickets...
           </div>
         ) : leads.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center space-y-2">
-            <p className="text-sm font-semibold text-slate-700">No leads yet</p>
+            <p className="text-sm font-semibold text-slate-700">No tickets yet</p>
             <p className="text-xs text-slate-400">
-              Leads submitted through the chat widget's contact form will show up here.
+              Tickets submitted through the chat widget&apos;s &ldquo;Open a ticket&rdquo; / contact support option will show up here.
             </p>
           </div>
         ) : (
@@ -156,7 +156,7 @@ export default function LeadsPage({ params }: { params: Promise<{ botId: string 
                   <button
                     onClick={() => deleteLead(lead.id)}
                     disabled={deletingId === lead.id}
-                    title="Delete lead"
+                    title="Delete ticket"
                     className="flex items-center justify-center gap-1 px-2 py-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer text-xs"
                   >
                     <Trash2 className="w-3.5 h-3.5" />

@@ -2,11 +2,17 @@
 
 import { useState, useEffect, useCallback, useRef, use } from 'react';
 import Link from 'next/link';
-import { Eye, EyeOff, Copy, Check, Upload, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Copy, Check, Upload, Loader2, ChevronDown, Trash2, Pencil, X, BarChart3 } from 'lucide-react';
 
 interface QuickOption {
   label: string;
   answer: string;
+}
+
+interface HelpFaq {
+  id: string;
+  question: string;
+  answer: string; // HTML
 }
 
 type TabKey = 'general' | 'ai' | 'appearance' | 'quickOptions' | 'leadCapture' | 'help' | 'analytics';
@@ -21,12 +27,66 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: 'analytics', label: 'Analytics' },
 ];
 
+// Lightweight rich-text editor (no external dependency) for the Help FAQ
+// answer field. Uses contentEditable + execCommand — deprecated but still
+// broadly supported for this kind of simple bold/italic/list/link toolbar,
+// and avoids pulling in a full editor library for one field.
+function RichTextEditor({ value, onChange }: { value: string; onChange: (html: string) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const isFirstRender = useRef(true);
+
+  useEffect(() => {
+    if (isFirstRender.current && ref.current) {
+      ref.current.innerHTML = value || '';
+      isFirstRender.current = false;
+    }
+  }, [value]);
+
+  const exec = (cmd: string, arg?: string) => {
+    ref.current?.focus();
+    document.execCommand(cmd, false, arg);
+    if (ref.current) onChange(ref.current.innerHTML);
+  };
+
+  return (
+    <div className="border border-slate-200 rounded-lg overflow-hidden">
+      <div className="flex items-center gap-1 border-b border-slate-200 bg-slate-50 p-1.5">
+        <button type="button" onClick={() => exec('bold')} className="w-7 h-7 text-xs font-bold rounded hover:bg-slate-200 cursor-pointer">B</button>
+        <button type="button" onClick={() => exec('italic')} className="w-7 h-7 text-xs italic rounded hover:bg-slate-200 cursor-pointer">I</button>
+        <button type="button" onClick={() => exec('underline')} className="w-7 h-7 text-xs underline rounded hover:bg-slate-200 cursor-pointer">U</button>
+        <span className="w-px h-4 bg-slate-200 mx-1" />
+        <button type="button" onClick={() => exec('insertUnorderedList')} className="px-2 h-7 text-xs rounded hover:bg-slate-200 cursor-pointer">• List</button>
+        <button type="button" onClick={() => exec('insertOrderedList')} className="px-2 h-7 text-xs rounded hover:bg-slate-200 cursor-pointer">1. List</button>
+        <span className="w-px h-4 bg-slate-200 mx-1" />
+        <button
+          type="button"
+          onClick={() => {
+            const url = prompt('Link URL:');
+            if (url) exec('createLink', url);
+          }}
+          className="px-2 h-7 text-xs rounded hover:bg-slate-200 cursor-pointer"
+        >
+          Link
+        </button>
+      </div>
+      <div
+        ref={ref}
+        contentEditable
+        suppressContentEditableWarning
+        onInput={() => ref.current && onChange(ref.current.innerHTML)}
+        className="p-3 text-xs min-h-[110px] outline-none prose-sm [&_ul]:list-disc [&_ul]:pl-4 [&_ol]:list-decimal [&_ol]:pl-4 [&_a]:text-indigo-600 [&_a]:underline"
+      />
+    </div>
+  );
+}
+
 export default function BotConfigPage({ params }: { params: Promise<{ botId: string }> }) {
   const { botId } = use(params);
   const [activeTab, setActiveTab] = useState<TabKey>('general');
 
   // Bot Settings State
   const [botName, setBotName] = useState('Chat Assistant');
+  const [siteUrl, setSiteUrl] = useState('');
   const [welcomeMessage, setWelcomeMessage] = useState('Hello! How can I help you?');
   const [themeColor, setThemeColor] = useState('#4F46E5');
   const [textColor, setTextColor] = useState('#1E293B');
@@ -67,6 +127,13 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
   const [leadCaptureTriggerCount, setLeadCaptureTriggerCount] = useState('0');
   const [notificationEmail, setNotificationEmail] = useState('');
 
+  // Help FAQ State
+  const [helpFaqs, setHelpFaqs] = useState<HelpFaq[]>([]);
+  const [faqQuestion, setFaqQuestion] = useState('');
+  const [faqAnswer, setFaqAnswer] = useState('');
+  const [editingFaqId, setEditingFaqId] = useState<string | null>(null);
+  const [openFaqId, setOpenFaqId] = useState<string | null>(null);
+
   // UI State
   const [saving, setSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState('');
@@ -101,6 +168,7 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
         if (res.ok) {
           const config = await res.json();
           setBotName(config.botName || 'Chat Assistant');
+          setSiteUrl(config.siteUrl || '');
           setWelcomeMessage(config.welcomeMessage || 'Hello! How can I help you?');
           setThemeColor(config.themeColor || '#4F46E5');
           setTextColor(config.textColor || '#1E293B');
@@ -124,6 +192,7 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
           setPreChatFormEnabled(config.preChatFormEnabled ?? false);
           setLogoUrl(config.logoUrl || '');
           setFaviconUrl(config.faviconUrl || '');
+          setHelpFaqs(config.helpFaqs || []);
         }
       } catch (err) {
         console.error('Failed to load bot config:', err);
@@ -162,6 +231,7 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
         body: JSON.stringify({
           botId,
           botName,
+          siteUrl,
           welcomeMessage,
           themeColor,
           textColor,
@@ -183,6 +253,7 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
           preChatFormEnabled,
           logoUrl,
           faviconUrl,
+          helpFaqs,
         }),
       });
 
@@ -210,6 +281,42 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
 
   const removeOption = (index: number) => {
     setQuickOptions(quickOptions.filter((_, i) => i !== index));
+  };
+
+  // Help FAQ Handlers
+  const resetFaqForm = () => {
+    setFaqQuestion('');
+    setFaqAnswer('');
+    setEditingFaqId(null);
+  };
+
+  const saveFaq = () => {
+    if (!faqQuestion.trim() || !faqAnswer.trim()) {
+      alert('Please fill in both the question and the answer.');
+      return;
+    }
+    if (editingFaqId) {
+      setHelpFaqs((prev) =>
+        prev.map((f) => (f.id === editingFaqId ? { ...f, question: faqQuestion.trim(), answer: faqAnswer } : f))
+      );
+    } else {
+      setHelpFaqs((prev) => [
+        ...prev,
+        { id: `faq_${Date.now()}`, question: faqQuestion.trim(), answer: faqAnswer },
+      ]);
+    }
+    resetFaqForm();
+  };
+
+  const editFaq = (faq: HelpFaq) => {
+    setEditingFaqId(faq.id);
+    setFaqQuestion(faq.question);
+    setFaqAnswer(faq.answer);
+  };
+
+  const deleteFaq = (id: string) => {
+    setHelpFaqs((prev) => prev.filter((f) => f.id !== id));
+    if (editingFaqId === id) resetFaqForm();
   };
 
   // Embed Code
@@ -253,6 +360,8 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
       activeTab === tab ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'
     }`;
 
+  const displaySiteUrl = siteUrl ? siteUrl.replace(/^https?:\/\//, '').replace(/\/$/, '') : null;
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 p-8">
       <div className="max-w-6xl mx-auto space-y-6">
@@ -262,15 +371,26 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
           <div>
             <Link href="/dashboard" className="text-xs text-indigo-600 hover:underline">← Back to Dashboard</Link>
             <h1 className="text-xl font-bold text-slate-900 mt-1">{botName}</h1>
-            <p className="text-xs font-mono text-slate-400">ID: {botId}</p>
+            {displaySiteUrl ? (
+              <a
+                href={siteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs text-indigo-500 hover:underline"
+              >
+                {displaySiteUrl}
+              </a>
+            ) : (
+              <p className="text-xs font-mono text-slate-400">ID: {botId}</p>
+            )}
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             {saveStatus && <span className="text-xs font-medium text-emerald-600">{saveStatus}</span>}
             <Link href={`/dashboard/${botId}/chats`} className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 font-semibold text-xs rounded-lg transition-colors">
               Chats
             </Link>
-            <Link href={`/dashboard/${botId}/leads`} className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 font-semibold text-xs rounded-lg transition-colors">
-              Leads/Tickets
+            <Link href={`/dashboard/${botId}/tickets`} className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 font-semibold text-xs rounded-lg transition-colors">
+              Tickets
             </Link>
             <button
               onClick={handleSave}
@@ -294,11 +414,23 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
               ))}
             </div>
 
-            {/* GENERAL TAB */}
+            {/* GENERAL TAB — Branding first, then general settings */}
             {activeTab === 'general' && (
               <div className="space-y-6">
                 <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
                   <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Branding</h2>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Site URL</label>
+                    <input
+                      type="url"
+                      placeholder="https://yourclientsite.com"
+                      value={siteUrl}
+                      onChange={(e) => setSiteUrl(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-indigo-500"
+                    />
+                    <p className="text-[11px] text-slate-400 mt-1">Shown instead of the raw bot ID on the dashboard and here.</p>
+                  </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
@@ -464,7 +596,7 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
                   <p className="text-xs text-slate-500">Provide background context, company policies, or specific instructions for the AI to follow.</p>
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">System Prompt / Context Data</label>
-                    <textarea rows={20} value={systemPrompt} onChange={(e) => setSystemPrompt(e.target.value)} placeholder="e.g. You are a support agent for ACME Corp. Free shipping applies on orders over $50..." className="w-full p-3 text-xs border border-slate-200 rounded-lg outline-none focus:border-indigo-500 resize-none font-sans" />
+                    <textarea rows={18} value={systemPrompt} onChange={(e) => setSystemPrompt(e.target.value)} placeholder="e.g. You are a support agent for ACME Corp. Free shipping applies on orders over $50..." className="w-full p-3 text-xs border border-slate-200 rounded-lg outline-none focus:border-indigo-500 resize-none font-sans" />
                   </div>
                 </div>
               </div>
@@ -512,7 +644,7 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Custom CSS</label>
-                  <textarea rows={20} value={customCss} placeholder=".ilf-chat-window { border-radius: 20px; }" onChange={(e) => setCustomCss(e.target.value)} className="w-full p-3 font-mono text-xs border border-slate-200 rounded-lg outline-none focus:border-indigo-500 resize-none" />
+                  <textarea rows={4} value={customCss} placeholder=".ilf-chat-window { border-radius: 20px; }" onChange={(e) => setCustomCss(e.target.value)} className="w-full p-3 font-mono text-xs border border-slate-200 rounded-lg outline-none focus:border-indigo-500 resize-none" />
                 </div>
               </div>
             )}
@@ -552,7 +684,7 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="text-xs font-semibold text-slate-700 block">Enable Auto-Trigger</span>
-                    <span className="text-[11px] text-slate-400">The &ldquo;Open a ticket&rdquo; menu option always works regardless of this setting.</span>
+                    <span className="text-[11px] text-slate-400">The &ldquo;Open a ticket&rdquo; menu option, and any &ldquo;contact support&rdquo;-style message, always work regardless of this setting.</span>
                   </div>
                   <input type="checkbox" checked={leadCaptureEnabled} onChange={(e) => setLeadCaptureEnabled(e.target.checked)} className="w-4 h-4 accent-indigo-600 cursor-pointer shrink-0 ml-3" />
                 </div>
@@ -561,7 +693,7 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">Notification Email</label>
                     <input type="email" placeholder="you@example.com" value={notificationEmail} onChange={(e) => setNotificationEmail(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-indigo-500" />
-                    <p className="text-[11px] text-slate-400 mt-1">Sent via Gmail whenever a visitor submits their details. Leave blank to disable email notifications (leads are still saved and viewable in the dashboard).</p>
+                    <p className="text-[11px] text-slate-400 mt-1">Sent via Gmail whenever a visitor submits their details. Leave blank to disable email notifications (tickets are still saved and viewable in the dashboard).</p>
                   </div>
 
                   <div>
@@ -572,39 +704,118 @@ export default function BotConfigPage({ params }: { params: Promise<{ botId: str
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">Auto-show After N Visitor Messages</label>
                     <input type="number" min="0" value={leadCaptureTriggerCount} onChange={(e) => setLeadCaptureTriggerCount(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-indigo-500" />
-                    <p className="text-[11px] text-slate-400 mt-1">0 = no automatic trigger — only shown via the &ldquo;Open a ticket&rdquo; menu option.</p>
+                    <p className="text-[11px] text-slate-400 mt-1">0 = no automatic trigger.</p>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Help TAB */}
+            {/* HELP TAB */}
             {activeTab === 'help' && (
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-                <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Help</h2>
-                <div className="flex items-center justify-between">
-                    <p className="text-xs text-slate-500 mt-1">
-                        Help & Guide Topics.
-                    </p>
-                    <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold uppercase tracking-wide">
-                      Coming Soon
-                    </span>
+              <div className="space-y-6">
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+                  <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
+                    {editingFaqId ? 'Edit Question' : 'Add Question'}
+                  </h2>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Question</label>
+                    <input
+                      type="text"
+                      value={faqQuestion}
+                      onChange={(e) => setFaqQuestion(e.target.value)}
+                      placeholder="e.g. What's your return policy?"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-indigo-500"
+                    />
                   </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Answer</label>
+                    <RichTextEditor value={faqAnswer} onChange={setFaqAnswer} />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={saveFaq}
+                      className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer"
+                    >
+                      {editingFaqId ? 'Save Changes' : '+ Add Question'}
+                    </button>
+                    {editingFaqId && (
+                      <button
+                        type="button"
+                        onClick={resetFaqForm}
+                        className="px-4 py-2 border border-slate-200 text-slate-600 font-semibold text-xs rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-2">
+                  <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-2">Questions ({helpFaqs.length})</h2>
+                  {helpFaqs.length === 0 ? (
+                    <p className="text-xs text-slate-400">No questions added yet.</p>
+                  ) : (
+                    helpFaqs.map((faq) => {
+                      const isOpen = openFaqId === faq.id;
+                      return (
+                        <div key={faq.id} className="border border-slate-200 rounded-lg overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
+                            className="w-full flex items-center justify-between gap-2 px-3 py-2.5 bg-slate-50 hover:bg-slate-100 transition-colors cursor-pointer text-left"
+                          >
+                            <span className="text-xs font-semibold text-slate-800">{faq.question}</span>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <span
+                                role="button"
+                                tabIndex={0}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  editFaq(faq);
+                                }}
+                                className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded transition-colors cursor-pointer"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </span>
+                              <span
+                                role="button"
+                                tabIndex={0}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  deleteFaq(faq.id);
+                                }}
+                                className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </span>
+                              <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                            </div>
+                          </button>
+                          {isOpen && (
+                            <div
+                              className="px-3 py-3 text-xs text-slate-600 border-t border-slate-100 [&_ul]:list-disc [&_ul]:pl-4 [&_ol]:list-decimal [&_ol]:pl-4 [&_a]:text-indigo-600 [&_a]:underline"
+                              dangerouslySetInnerHTML={{ __html: faq.answer }}
+                            />
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
               </div>
             )}
 
-            {/* Analytic s TAB */}
+            {/* ANALYTICS TAB */}
             {activeTab === 'analytics' && (
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-                <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Analytics</h2>
-                 <div className="flex items-center justify-between">
-                    <p className="text-xs text-slate-500 mt-1">
-                        Analytics, configuration, and chatbot management.
-                    </p>
-                    <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold uppercase tracking-wide">
-                      Coming Soon
-                    </span>
-                  </div>
+              <div className="bg-white p-12 rounded-2xl border border-slate-200 shadow-xs text-center space-y-3">
+                <div className="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center mx-auto">
+                  <BarChart3 className="w-5 h-5" />
+                </div>
+                <p className="text-sm font-semibold text-slate-700">Analytics — Coming Soon</p>
+                <p className="text-xs text-slate-400 max-w-xs mx-auto">
+                  Conversation volume, response times, and engagement metrics will show up here.
+                </p>
               </div>
             )}
           </div>

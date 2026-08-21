@@ -106,6 +106,8 @@ export async function POST(req: Request) {
       preChatFormEnabled,
       logoUrl,
       faviconUrl,
+      siteUrl,
+      helpFaqs,
     } = body;
 
     if (!botId) {
@@ -141,6 +143,8 @@ export async function POST(req: Request) {
           pre_chat_form_enabled: preChatFormEnabled,
           logo_url: logoUrl,
           favicon_url: faviconUrl,
+          site_url: siteUrl,
+          help_faqs: helpFaqs,
           updated_at: new Date().toISOString(),
         },
         { onConflict: 'id' }
