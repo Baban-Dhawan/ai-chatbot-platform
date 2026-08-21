@@ -10,7 +10,6 @@ import {
   LogOut,
   Search,
   ArrowUpRight,
-  MoreHorizontal,
   Activity,
   Layers3,
   Circle,
@@ -526,7 +525,7 @@ export default function DashboardPage() {
                 />
 
                 <p className="text-[11px] text-slate-400 mt-1">
-                  You can customize the bot's behavior and appearance after
+                  You can customize the bot&apos;s behavior and appearance after
                   creating it.
                 </p>
               </div>
@@ -581,9 +580,9 @@ export default function DashboardPage() {
               </h3>
 
               <p className="text-xs text-slate-500 leading-relaxed mt-2">
-                You're about to permanently delete{' '}
+                You&apos;re about to permanently delete{' '}
                 <span className="font-semibold text-slate-800">
-                  "{projectToDelete.botName}"
+                  &quot;{projectToDelete.botName}&quot;
                 </span>
                 . This action cannot be undone.
               </p>
