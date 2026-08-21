@@ -7,13 +7,11 @@ import {
   Mail,
   Phone,
   X,
-  MessageSquare,
   ArrowLeft,
-  Clock3,
-  Users,
-  CircleCheck,
-  Search,
-  ArrowUpRight,
+  MessageSquare,
+  User,
+  Clock,
+  Bot,
 } from 'lucide-react';
 
 interface Conversation {
@@ -25,6 +23,7 @@ interface Conversation {
   started_at: string;
   last_message_at: string;
   ended_at: string | null;
+  message_count?: number;
 }
 
 interface Message {
@@ -47,7 +46,6 @@ export default function ChatsPage({
     useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loadingMessages, setLoadingMessages] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     async function fetchConversations() {
@@ -95,26 +93,6 @@ export default function ChatsPage({
     }
   };
 
-  const filteredConversations = conversations.filter((conversation) => {
-    const query = searchQuery.toLowerCase().trim();
-
-    if (!query) return true;
-
-    return (
-      conversation.visitor_name?.toLowerCase().includes(query) ||
-      conversation.visitor_email?.toLowerCase().includes(query) ||
-      conversation.visitor_phone?.toLowerCase().includes(query)
-    );
-  });
-
-  const endedConversations = conversations.filter(
-    (conversation) => conversation.ended_at
-  );
-
-  const activeConversations = conversations.filter(
-    (conversation) => !conversation.ended_at
-  );
-
   const formatDate = (date: string) => {
     if (!date) return 'Recently';
 
@@ -125,20 +103,6 @@ export default function ChatsPage({
         year: 'numeric',
         hour: 'numeric',
         minute: '2-digit',
-      });
-    } catch {
-      return 'Recently';
-    }
-  };
-
-  const formatShortDate = (date: string) => {
-    if (!date) return 'Recently';
-
-    try {
-      return new Date(date).toLocaleDateString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
       });
     } catch {
       return 'Recently';
@@ -159,7 +123,7 @@ export default function ChatsPage({
           {/* Brand */}
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-              <MessageSquare className="w-5 h-5 text-white" />
+              <Bot className="w-5 h-5 text-white" />
             </div>
 
             <div>
@@ -180,130 +144,49 @@ export default function ChatsPage({
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Back to Bot</span>
-            <span className="sm:hidden">Back</span>
           </Link>
         </div>
       </header>
 
       <main className="max-w-6xl mx-auto px-5 sm:px-6 lg:px-8 py-8">
         {/* Page Header */}
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-5 mb-8">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="w-2 h-2 rounded-full bg-indigo-500 shadow-sm shadow-indigo-500/50" />
+        <div className="mb-8">
+          <div className="flex items-center gap-2 mb-2">
+            <span className="w-2 h-2 rounded-full bg-indigo-500 shadow-sm shadow-indigo-500/50" />
 
-              <span className="text-[11px] font-semibold text-indigo-600 uppercase tracking-wider">
-                Conversations
-              </span>
-            </div>
-
-            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">
-              Chats
-            </h1>
-
-            <p className="mt-2 text-sm text-slate-500 max-w-xl">
-              View and review conversations between visitors and your AI
-              assistant.
-            </p>
+            <span className="text-[11px] font-semibold text-indigo-600 uppercase tracking-wider">
+              Conversations
+            </span>
           </div>
 
-          {/* Bot ID */}
-          <div className="bg-white border border-slate-200/80 rounded-xl px-3.5 py-2.5 shadow-sm">
-            <p className="text-[9px] font-semibold text-slate-400 uppercase tracking-wider">
-              Bot ID
-            </p>
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+            <div>
+              <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">
+                Chats
+              </h1>
 
-            <p className="text-[11px] font-mono text-slate-600 mt-0.5 max-w-[220px] truncate">
-              {botId}
-            </p>
-          </div>
-        </div>
-
-        {/* Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8">
-          {/* Total */}
-          <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">
-                  Total Chats
-                </p>
-
-                <p className="text-2xl font-bold text-slate-900 mt-1">
-                  {conversations.length}
-                </p>
-              </div>
-
-              <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center">
-                <MessageSquare className="w-5 h-5 text-indigo-600" />
-              </div>
+              <p className="mt-2 text-sm text-slate-500 max-w-xl">
+                View and review conversations between visitors and your AI
+                assistant.
+              </p>
             </div>
-          </div>
 
-          {/* Active */}
-          <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">
-                  Active Chats
-                </p>
+            {!loading && (
+              <div className="inline-flex items-center gap-2 self-start sm:self-auto px-3 py-2 rounded-xl bg-white border border-slate-200 shadow-sm">
+                <MessageSquare className="w-3.5 h-3.5 text-indigo-600" />
 
-                <p className="text-2xl font-bold text-slate-900 mt-1">
-                  {activeConversations.length}
-                </p>
+                <span className="text-xs font-semibold text-slate-700">
+                  {conversations.length}{' '}
+                  {conversations.length === 1
+                    ? 'conversation'
+                    : 'conversations'}
+                </span>
               </div>
-
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center">
-                <CircleCheck className="w-5 h-5 text-emerald-600" />
-              </div>
-            </div>
-          </div>
-
-          {/* Ended */}
-          <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">
-                  Completed
-                </p>
-
-                <p className="text-2xl font-bold text-slate-900 mt-1">
-                  {endedConversations.length}
-                </p>
-              </div>
-
-              <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center">
-                <Clock3 className="w-5 h-5 text-slate-500" />
-              </div>
-            </div>
+            )}
           </div>
         </div>
 
-        {/* Search / Toolbar */}
-        {!loading && conversations.length > 0 && (
-          <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between mb-5">
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-
-              <input
-                type="text"
-                placeholder="Search visitors..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-10 pl-9 pr-4 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:ring-4 focus:ring-indigo-500/10 transition-all"
-              />
-            </div>
-
-            <div className="text-[11px] text-slate-400">
-              {filteredConversations.length}{' '}
-              {filteredConversations.length === 1
-                ? 'conversation'
-                : 'conversations'}
-            </div>
-          </div>
-        )}
-
-        {/* Content */}
+        {/* Conversations */}
         {loading ? (
           <div className="bg-white border border-slate-200 rounded-2xl p-12 flex flex-col items-center justify-center">
             <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center mb-3">
@@ -315,7 +198,7 @@ export default function ChatsPage({
             </p>
 
             <p className="text-xs text-slate-400 mt-1">
-              Fetching saved visitor chats...
+              Fetching saved chatbot conversations...
             </p>
           </div>
         ) : conversations.length === 0 ? (
@@ -337,45 +220,34 @@ export default function ChatsPage({
                 with your AI assistant.
               </p>
 
+              <p className="text-[11px] text-slate-400 max-w-md mx-auto mt-3">
+                Visitors who opt out through the &ldquo;just testing?&rdquo;
+                prompt will not appear here.
+              </p>
+
               <Link
                 href={`/dashboard/${botId}`}
                 className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-lg shadow-indigo-500/20 transition-all hover:-translate-y-px"
               >
-                <ArrowLeft className="w-4 h-4" />
+                <ArrowLeft className="w-3.5 h-3.5" />
                 Back to Bot
               </Link>
             </div>
           </div>
-        ) : filteredConversations.length === 0 ? (
-          /* Search Empty State */
-          <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center">
-            <div className="w-12 h-12 mx-auto rounded-xl bg-slate-100 flex items-center justify-center mb-3">
-              <Search className="w-5 h-5 text-slate-400" />
-            </div>
-
-            <p className="text-sm font-semibold text-slate-700">
-              No matching conversations
-            </p>
-
-            <p className="text-xs text-slate-400 mt-1">
-              Try searching for a different visitor.
-            </p>
-          </div>
         ) : (
-          /* Conversation Cards */
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {filteredConversations.map((conversation) => (
+          <div className="space-y-3">
+            {conversations.map((conversation) => (
               <button
                 key={conversation.id}
                 type="button"
                 onClick={() => openTranscript(conversation)}
-                className="group relative w-full text-left bg-white border border-slate-200/90 rounded-2xl p-5 cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-xl hover:shadow-slate-900/[0.06]"
+                className="group w-full text-left bg-white border border-slate-200/90 rounded-2xl p-5 cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-xl hover:shadow-slate-900/[0.06]"
               >
-                {/* Card Top */}
+                {/* Card top */}
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 bg-gradient-to-br from-indigo-50 to-violet-100 text-indigo-600">
-                      <Users className="w-5 h-5" />
+                    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-50 to-violet-100 text-indigo-600 flex items-center justify-center shrink-0">
+                      <User className="w-5 h-5" />
                     </div>
 
                     <div className="min-w-0">
@@ -384,83 +256,47 @@ export default function ChatsPage({
                           'Anonymous visitor'}
                       </h2>
 
-                      <p className="text-[10px] font-mono text-slate-400 truncate mt-0.5">
-                        {conversation.session_id}
+                      <p className="text-[10px] text-slate-400 mt-0.5">
+                        {conversation.visitor_email ||
+                          'No email provided'}
                       </p>
                     </div>
                   </div>
 
                   <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-50 group-hover:bg-indigo-50 text-slate-400 group-hover:text-indigo-600 transition-colors shrink-0">
-                    <ArrowUpRight className="w-4 h-4" />
+                    <MessageSquare className="w-3.5 h-3.5" />
                   </div>
                 </div>
-
-                {/* Contact Details */}
-                {(conversation.visitor_email ||
-                  conversation.visitor_phone) && (
-                  <>
-                    <div className="border-t border-slate-100 my-5" />
-
-                    <div className="space-y-2">
-                      {conversation.visitor_email && (
-                        <div className="flex items-center gap-2 min-w-0">
-                          <div className="w-6 h-6 rounded-md bg-slate-50 flex items-center justify-center shrink-0">
-                            <Mail className="w-3 h-3 text-slate-400" />
-                          </div>
-
-                          <span className="text-xs text-slate-500 truncate">
-                            {conversation.visitor_email}
-                          </span>
-                        </div>
-                      )}
-
-                      {conversation.visitor_phone && (
-                        <div className="flex items-center gap-2 min-w-0">
-                          <div className="w-6 h-6 rounded-md bg-slate-50 flex items-center justify-center shrink-0">
-                            <Phone className="w-3 h-3 text-slate-400" />
-                          </div>
-
-                          <span className="text-xs text-slate-500 truncate">
-                            {conversation.visitor_phone}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </>
-                )}
 
                 {/* Divider */}
                 <div className="border-t border-slate-100 my-5" />
 
-                {/* Card Bottom */}
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[10px] font-bold shrink-0 ${
-                        conversation.ended_at
-                          ? 'bg-slate-100 text-slate-500'
-                          : 'bg-emerald-50 text-emerald-700'
-                      }`}
-                    >
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          conversation.ended_at
-                            ? 'bg-slate-400'
-                            : 'bg-emerald-500'
-                        }`}
-                      />
+                {/* Card bottom */}
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    {/* Total Chat */}
+                    <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[10px] font-bold">
+                      <MessageSquare className="w-3 h-3" />
 
-                      {conversation.ended_at ? 'Ended' : 'Active'}
+                      Total Chat:{' '}
+                      {conversation.message_count ?? '—'}
                     </span>
 
-                    <span className="text-[10px] text-slate-400 truncate">
-                      {formatShortDate(conversation.started_at)}
-                    </span>
+                    {conversation.visitor_phone && (
+                      <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500">
+                        <Phone className="w-3.5 h-3.5 text-slate-400" />
+                        {conversation.visitor_phone}
+                      </span>
+                    )}
                   </div>
 
-                  <span className="text-[10px] text-slate-400 text-right shrink-0">
-                    {formatDate(conversation.last_message_at)}
-                  </span>
+                  <div className="flex items-center gap-1.5 text-[10px] text-slate-400 shrink-0">
+                    <Clock className="w-3 h-3" />
+
+                    <span>
+                      {formatDate(conversation.last_message_at)}
+                    </span>
+                  </div>
                 </div>
               </button>
             ))}
@@ -472,18 +308,17 @@ export default function ChatsPage({
       {openConversation && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) {
-              setOpenConversation(null);
-            }
-          }}
+          onClick={() => setOpenConversation(null)}
         >
-          <div className="w-full max-w-lg max-h-[85vh] bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col">
+          <div
+            className="w-full max-w-2xl bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
             {/* Modal Header */}
             <div className="flex items-start justify-between p-6 pb-4 border-b border-slate-100">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-50 to-violet-100 flex items-center justify-center shrink-0">
-                  <Users className="w-5 h-5 text-indigo-600" />
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center shrink-0">
+                  <User className="w-5 h-5 text-indigo-600" />
                 </div>
 
                 <div className="min-w-0">
@@ -492,15 +327,10 @@ export default function ChatsPage({
                       'Anonymous visitor'}
                   </h3>
 
-                  {openConversation.visitor_email ? (
-                    <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                      {openConversation.visitor_email}
-                    </p>
-                  ) : (
-                    <p className="text-[11px] text-slate-400">
-                      Conversation transcript
-                    </p>
-                  )}
+                  <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                    {openConversation.visitor_email ||
+                      'No email provided'}
+                  </p>
                 </div>
               </div>
 
@@ -513,32 +343,10 @@ export default function ChatsPage({
               </button>
             </div>
 
-            {/* Contact Info */}
-            {(openConversation.visitor_email ||
-              openConversation.visitor_phone) && (
-              <div className="px-6 py-3 bg-slate-50 border-b border-slate-100">
-                <div className="flex flex-wrap gap-x-4 gap-y-2">
-                  {openConversation.visitor_email && (
-                    <div className="flex items-center gap-1.5 text-[10px] text-slate-500">
-                      <Mail className="w-3 h-3 text-slate-400" />
-                      {openConversation.visitor_email}
-                    </div>
-                  )}
-
-                  {openConversation.visitor_phone && (
-                    <div className="flex items-center gap-1.5 text-[10px] text-slate-500">
-                      <Phone className="w-3 h-3 text-slate-400" />
-                      {openConversation.visitor_phone}
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
             {/* Messages */}
-            <div className="flex-1 overflow-y-auto p-5 space-y-3 bg-[#fafbfe]">
+            <div className="flex-1 overflow-y-auto p-6 space-y-3 bg-white">
               {loadingMessages ? (
-                <div className="h-full min-h-[240px] flex flex-col items-center justify-center">
+                <div className="min-h-64 flex flex-col items-center justify-center">
                   <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center mb-3">
                     <Loader2 className="w-5 h-5 text-indigo-600 animate-spin" />
                   </div>
@@ -549,16 +357,6 @@ export default function ChatsPage({
 
                   <p className="text-[10px] text-slate-400 mt-1">
                     Fetching conversation messages...
-                  </p>
-                </div>
-              ) : messages.length === 0 ? (
-                <div className="h-full min-h-[240px] flex flex-col items-center justify-center text-center">
-                  <div className="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center mb-3">
-                    <MessageSquare className="w-5 h-5 text-slate-400" />
-                  </div>
-
-                  <p className="text-xs font-semibold text-slate-600">
-                    No messages found
                   </p>
                 </div>
               ) : (
@@ -572,10 +370,10 @@ export default function ChatsPage({
                     }`}
                   >
                     <div
-                      className={`max-w-[82%] text-xs leading-relaxed px-3.5 py-2.5 shadow-sm ${
+                      className={`max-w-[85%] text-xs leading-relaxed px-3.5 py-2.5 ${
                         message.role === 'user'
-                          ? 'bg-indigo-600 text-white rounded-2xl rounded-br-md'
-                          : 'bg-white border border-slate-200 text-slate-700 rounded-2xl rounded-bl-md'
+                          ? 'bg-indigo-600 text-white rounded-2xl rounded-br-md shadow-sm'
+                          : 'bg-slate-100 text-slate-700 rounded-2xl rounded-bl-md'
                       }`}
                     >
                       {message.content}
@@ -585,35 +383,20 @@ export default function ChatsPage({
               )}
             </div>
 
-            {/* Modal Footer */}
-            <div className="px-6 py-3 bg-white border-t border-slate-100 flex items-center justify-between">
-              <div>
-                <p className="text-[9px] font-semibold text-slate-400 uppercase tracking-wide">
-                  Started
-                </p>
-
-                <p className="text-[10px] text-slate-500 mt-0.5">
-                  {formatDate(openConversation.started_at)}
-                </p>
+            {/* Footer */}
+            <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+              <div className="text-[10px] text-slate-400">
+                Total Chat:{' '}
+                {messages.length}
               </div>
 
-              <span
-                className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[10px] font-bold ${
-                  openConversation.ended_at
-                    ? 'bg-slate-100 text-slate-500'
-                    : 'bg-emerald-50 text-emerald-700'
-                }`}
+              <button
+                type="button"
+                onClick={() => setOpenConversation(null)}
+                className="px-4 py-2.5 border border-slate-200 bg-white text-slate-600 font-semibold text-xs rounded-xl hover:bg-slate-50 transition-colors cursor-pointer"
               >
-                <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    openConversation.ended_at
-                      ? 'bg-slate-400'
-                      : 'bg-emerald-500'
-                  }`}
-                />
-
-                {openConversation.ended_at ? 'Ended' : 'Active'}
-              </span>
+                Close
+              </button>
             </div>
           </div>
         </div>
