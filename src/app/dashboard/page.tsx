@@ -27,7 +27,7 @@ interface Project {
 export default function DashboardPage() {
 
   const [siteUrl, setSiteUrl] = useState('');
-  
+
   const router = useRouter();
 
   const [projects, setProjects] = useState<Project[]>([]);
@@ -412,7 +412,17 @@ export default function DashboardPage() {
                       </h2>
 
                       <p className="text-[10px] font-mono text-slate-400 truncate mt-0.5">
-                        ID: {proj.botId}
+                          {siteUrl.trim() && (
+      <a
+        href={siteUrl.trim()}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={`Open ${siteUrl.trim()}`}
+        className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-md transition-colors"
+      >
+        <ExternalLink className="w-3.5 h-3.5" />
+      </a>
+    )}
                       </p>
                     </div>
                   </div>
@@ -527,7 +537,7 @@ export default function DashboardPage() {
                   disabled={creating}
                 />
 
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 mb-1 mt-5">
                   Site URL
                 </label>
 
