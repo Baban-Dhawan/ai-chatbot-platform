@@ -235,10 +235,10 @@ export default function TicketsPage({
                 <Ticket className="w-3.5 h-3.5 text-indigo-600" />
 
                 <span className="text-xs font-semibold text-slate-700">
-                  {leads.length}{' '}
                   {leads.length === 1
-                    ? 'total ticket'
-                    : 'total tickets'}
+                    ? 'Total Ticket: '
+                    : 'Total Tickets: '}
+                    {leads.length}{' '}
                 </span>
               </div>
             )}
@@ -358,7 +358,7 @@ export default function TicketsPage({
             </div>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {leads.map((lead) => (
               <div
                 key={lead.id}
