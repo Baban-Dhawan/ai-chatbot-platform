@@ -102,6 +102,16 @@
 
         const customCss = config.customCss || '';
 
+        // Trigger label lines (configurable via config or fallback)
+        const triggerHeading =
+          config.triggerHeading ||
+          config.botName ||
+          'Chat Assistant';
+
+        const triggerSubtext =
+          config.triggerSubtext ||
+          'Ask me anything · Online now';
+
         /*
          * ---------------------------------------------------------
          * POSITION
@@ -1134,12 +1144,118 @@
 
           /*
            * =====================================================
-           * TRIGGER BUTTON
+           * TRIGGER BUTTON — LUXURY PILL
            * =====================================================
            */
 
           .ilf-trigger-btn {
             position: relative;
+
+            /* Pill dimensions */
+            width: auto;
+            height: 62px;
+
+            display: inline-flex;
+            align-items: center;
+
+            gap: 0;
+
+            padding: 0;
+
+            border: 0;
+
+            border-radius: 31px;
+
+            background:
+              linear-gradient(
+                145deg,
+                #1a1a2e,
+                #16213e
+              );
+
+            color: #fff;
+
+            cursor: pointer;
+
+            /* Layered luxury shadow */
+            box-shadow:
+              0 20px 50px rgba(15,23,42,.35),
+              0 8px 20px rgba(15,23,42,.2),
+              0 2px 6px rgba(15,23,42,.15),
+              inset 0 1px 0 rgba(255,255,255,.08);
+
+            transition:
+              transform .3s cubic-bezier(.22,1,.36,1),
+              box-shadow .3s ease,
+              width .3s cubic-bezier(.22,1,.36,1);
+
+            overflow: visible;
+
+            white-space: nowrap;
+
+            /* Remove old ring animation setup from ::before */
+          }
+
+          /*
+           * OUTER GLOW RING — SUBTLE
+           */
+          .ilf-trigger-btn::after {
+            content: "";
+
+            position: absolute;
+
+            inset: -2px;
+
+            border-radius: 33px;
+
+            background: transparent;
+
+            border:
+              1px solid
+              color-mix(
+                in srgb,
+                ${themeColor} 40%,
+                transparent
+              );
+
+            opacity: 0;
+
+            transition:
+              opacity .3s ease;
+
+            pointer-events: none;
+          }
+
+          .ilf-trigger-btn:hover::after {
+            opacity: 1;
+          }
+
+          .ilf-trigger-btn:hover {
+            transform:
+              translateY(-3px);
+
+            box-shadow:
+              0 28px 65px rgba(15,23,42,.42),
+              0 12px 28px rgba(15,23,42,.28),
+              0 4px 10px rgba(15,23,42,.18),
+              inset 0 1px 0 rgba(255,255,255,.1);
+          }
+
+          .ilf-trigger-btn:active {
+            transform:
+              scale(.97)
+              translateY(0);
+          }
+
+
+          /*
+           * FAVICON AVATAR — LEFT PILL SIDE
+           */
+
+          .ilf-trigger-avatar {
+            position: relative;
+
+            flex-shrink: 0;
 
             width: 62px;
             height: 62px;
@@ -1148,9 +1264,9 @@
             align-items: center;
             justify-content: center;
 
-            border: 0;
+            border-radius: 31px;
 
-            border-radius: 20px;
+            overflow: hidden;
 
             background:
               linear-gradient(
@@ -1158,102 +1274,156 @@
                 ${themeColor},
                 color-mix(in srgb, ${themeColor} 72%, #111827)
               );
+          }
+
+          .ilf-trigger-avatar img {
+            width: 38px;
+            height: 38px;
+
+            object-fit: cover;
+
+            border-radius: 50%;
+
+            display: block;
+
+            /* Smooth load */
+            transition: opacity .2s ease;
+          }
+
+          .ilf-trigger-avatar-placeholder {
+            width: 38px;
+            height: 38px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            border-radius: 50%;
+
+            background: rgba(255,255,255,.15);
+
+            font-size: 16px;
+            font-weight: 800;
 
             color: #fff;
-
-            cursor: pointer;
-
-            box-shadow:
-              0 15px 35px
-              color-mix(
-                in srgb,
-                ${themeColor} 32%,
-                transparent
-              ),
-              0 6px 15px rgba(15,23,42,.15),
-              inset 0 1px 0 rgba(255,255,255,.25);
-
-            transition:
-              transform .25s cubic-bezier(.22,1,.36,1),
-              box-shadow .25s ease;
           }
 
-          .ilf-trigger-btn::before {
-            content: "";
-
-            position: absolute;
-
-            inset: -5px;
-
-            border-radius: 25px;
-
-            border:
-              1px solid
-              color-mix(
-                in srgb,
-                ${themeColor} 25%,
-                transparent
-              );
-
-            opacity: .7;
-
-            animation:
-              ilf-ring 2.8s infinite;
+          /* Chat icon shown when open */
+          .ilf-trigger-avatar-close {
+            font-size: 22px;
+            font-weight: 400;
+            color: #fff;
+            line-height: 1;
+            display: none;
           }
 
-          .ilf-trigger-btn::after {
-            content: "";
 
+          /*
+           * TEXT SECTION — RIGHT OF PILL
+           */
+
+          .ilf-trigger-text {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: center;
+
+            padding: 0 20px 0 12px;
+
+            gap: 2px;
+
+            min-width: 0;
+          }
+
+          .ilf-trigger-heading {
+            font-size: 13px;
+
+            font-weight: 700;
+
+            letter-spacing: -.01em;
+
+            color: #ffffff;
+
+            white-space: nowrap;
+
+            overflow: hidden;
+
+            text-overflow: ellipsis;
+
+            max-width: 160px;
+
+            line-height: 1.2;
+          }
+
+          .ilf-trigger-subtext {
+            font-size: 10.5px;
+
+            font-weight: 400;
+
+            color: rgba(255,255,255,.62);
+
+            white-space: nowrap;
+
+            letter-spacing: .01em;
+
+            line-height: 1.2;
+          }
+
+
+          /*
+           * ONLINE DOT — TOP RIGHT of PILL
+           */
+
+          .ilf-trigger-online-dot {
             position: absolute;
 
-            top: 7px;
-            left: 10px;
+            top: 9px;
+            right: 12px;
 
-            width: 18px;
+            width: 9px;
             height: 9px;
 
             border-radius: 50%;
 
-            background:
-              rgba(255,255,255,.2);
+            background: #22c55e;
 
-            filter:
-              blur(2px);
-
-            transform:
-              rotate(-25deg);
-          }
-
-          .ilf-trigger-btn:hover {
-            transform:
-              translateY(-4px)
-              rotate(-1deg);
+            border:
+              2px solid #1a1a2e;
 
             box-shadow:
-              0 22px 45px
-              color-mix(
-                in srgb,
-                ${themeColor} 38%,
-                transparent
-              ),
-              0 8px 18px rgba(15,23,42,.16),
-              inset 0 1px 0 rgba(255,255,255,.3);
+              0 0 0 0 rgba(34,197,94,.6);
+
+            animation:
+              ilf-online-ping 2s ease-out infinite;
+
+            z-index: 10;
           }
 
-          .ilf-trigger-btn:active {
-            transform:
-              scale(.94);
+
+          /*
+           * CLOSE STATE — text changes when open
+           */
+
+          .ilf-trigger-btn.ilf-open
+          .ilf-trigger-avatar img,
+          .ilf-trigger-btn.ilf-open
+          .ilf-trigger-avatar-placeholder {
+            display: none;
           }
 
-          .ilf-trigger-btn svg {
-            position: relative;
+          .ilf-trigger-btn.ilf-open
+          .ilf-trigger-avatar-close {
+            display: flex;
+          }
 
-            z-index: 2;
+          .ilf-trigger-btn.ilf-open
+          .ilf-trigger-heading {
+            content: 'Close';
+          }
 
-            filter:
-              drop-shadow(
-                0 2px 4px rgba(0,0,0,.15)
-              );
+          .ilf-trigger-btn.ilf-open
+          .ilf-trigger-text {
+            opacity: 0.8;
           }
 
 
@@ -1712,9 +1882,6 @@
            * =====================================================
            * EXPANDED MODE
            * =====================================================
-           *
-           * IMPORTANT:
-           * Not extremely wide.
            */
 
           .ilf-widget-wrapper.ilf-expanded
@@ -1851,20 +2018,23 @@
             }
           }
 
-          @keyframes ilf-ring {
+          /*
+           * ONLINE DOT PING ANIMATION
+           */
+          @keyframes ilf-online-ping {
             0% {
-              opacity: .6;
-              transform: scale(.96);
+              box-shadow:
+                0 0 0 0 rgba(34,197,94,.7);
             }
 
-            70% {
-              opacity: 0;
-              transform: scale(1.18);
+            60% {
+              box-shadow:
+                0 0 0 6px rgba(34,197,94,.0);
             }
 
             100% {
-              opacity: 0;
-              transform: scale(1.18);
+              box-shadow:
+                0 0 0 0 rgba(34,197,94,.0);
             }
           }
 
@@ -1947,11 +2117,32 @@
                 21px !important;
             }
 
+            /* Pill trigger — keep compact on mobile */
             .ilf-trigger-btn {
-              width: 58px;
-              height: 58px;
+              height: 56px;
+              border-radius: 28px;
+            }
 
-              border-radius: 18px;
+            .ilf-trigger-avatar {
+              width: 56px;
+              height: 56px;
+              border-radius: 28px;
+            }
+
+            .ilf-trigger-heading {
+              font-size: 12px;
+              max-width: 130px;
+            }
+
+            .ilf-trigger-subtext {
+              font-size: 10px;
+            }
+
+            .ilf-trigger-online-dot {
+              top: 7px;
+              right: 10px;
+              width: 8px;
+              height: 8px;
             }
 
             .ilf-chat-header {
@@ -2365,6 +2556,14 @@
             .charAt(0)
             .toUpperCase();
 
+        /*
+         * Build trigger avatar inner HTML
+         * — shows logo image if available, else initials placeholder
+         */
+        const triggerAvatarInner = config.logoUrl
+          ? `<img src="${escapeHtml(config.logoUrl)}" alt="" />`
+          : `<div class="ilf-trigger-avatar-placeholder">${initials}</div>`;
+
         container.innerHTML = `
 
           <div
@@ -2542,6 +2741,9 @@
           </div>
 
 
+          <!-- ================================================
+               LUXURY PILL TRIGGER BUTTON
+               ================================================ -->
           <button
             id="ilf-trigger-${botId}"
             class="ilf-trigger-btn"
@@ -2550,55 +2752,33 @@
             aria-label="Open Chat"
           >
 
-            <svg
-              id="ilf-icon-chat-${botId}"
-              width="27"
-              height="27"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#FFFFFF"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path
-                d="M21 11.5a8.4 8.4 0 0 1-9 8.5 9.4 9.4 0 0 1-4-.9L3 20l1.2-3.9A8.2 8.2 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5Z"
-              />
+            <!-- Animated green online dot — top right -->
+            <span class="ilf-trigger-online-dot"></span>
 
-              <circle
-                cx="8"
-                cy="12"
-                r=".7"
-                fill="#fff"
-              />
+            <!-- Left: avatar / favicon -->
+            <span class="ilf-trigger-avatar">
+              ${triggerAvatarInner}
+              <!-- Close icon shown when chat is open -->
+              <span class="ilf-trigger-avatar-close">×</span>
+            </span>
 
-              <circle
-                cx="12"
-                cy="12"
-                r=".7"
-                fill="#fff"
-              />
-
-              <circle
-                cx="16"
-                cy="12"
-                r=".7"
-                fill="#fff"
-              />
-            </svg>
-
-
+            <!-- Right: heading + subtext -->
             <span
-              id="ilf-icon-close-${botId}"
-              style="
-                display:none;
-                color:#ffffff;
-                font-size:22px;
-                font-weight:500;
-                line-height:1;
-              "
+              id="ilf-trigger-text-${botId}"
+              class="ilf-trigger-text"
             >
-              ×
+              <span
+                id="ilf-trigger-heading-${botId}"
+                class="ilf-trigger-heading"
+              >
+                ${escapeHtml(triggerHeading)}
+              </span>
+              <span
+                id="ilf-trigger-subtext-${botId}"
+                class="ilf-trigger-subtext"
+              >
+                ${escapeHtml(triggerSubtext)}
+              </span>
             </span>
 
           </button>
@@ -2674,19 +2854,19 @@
             `ilf-messages-${botId}`
           );
 
-        const chatIcon =
-          document.getElementById(
-            `ilf-icon-chat-${botId}`
-          );
-
-        const closeIcon =
-          document.getElementById(
-            `ilf-icon-close-${botId}`
-          );
-
         const expandBackdrop =
           document.getElementById(
             `ilf-expand-backdrop-${botId}`
+          );
+
+        const triggerHeadingEl =
+          document.getElementById(
+            `ilf-trigger-heading-${botId}`
+          );
+
+        const triggerSubtextEl =
+          document.getElementById(
+            `ilf-trigger-subtext-${botId}`
           );
 
         /*
@@ -2701,15 +2881,31 @@
             !!open
           );
 
-          chatIcon.style.display =
-            open
-              ? 'none'
-              : 'block';
+          /*
+           * Pill trigger — toggle open class
+           * which swaps avatar to × and dims text
+           */
+          triggerBtn.classList.toggle(
+            'ilf-open',
+            !!open
+          );
 
-          closeIcon.style.display =
-            open
-              ? 'block'
-              : 'none';
+          /*
+           * Update heading text to reflect state
+           */
+          if (triggerHeadingEl) {
+            triggerHeadingEl.textContent =
+              open
+                ? 'Close chat'
+                : triggerHeading;
+          }
+
+          if (triggerSubtextEl) {
+            triggerSubtextEl.textContent =
+              open
+                ? 'Click to minimise'
+                : triggerSubtext;
+          }
 
           state.isOpen =
             !!open;
