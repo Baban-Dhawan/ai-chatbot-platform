@@ -23,34 +23,53 @@ interface Project {
   welcomeMessage: string;
   botActive: boolean;
   createdAt: string;
+  siteUrl?: string;
 }
 
 export default function DashboardPage() {
-
-  const [siteUrl, setSiteUrl] = useState('');
-
   const router = useRouter();
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
+
   const [newBotName, setNewBotName] = useState('');
+  const [siteUrl, setSiteUrl] = useState('');
+
   const [showCreateModal, setShowCreateModal] = useState(false);
 
-  const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [projectToDelete, setProjectToDelete] =
+    useState<Project | null>(null);
+
+  const [deletingId, setDeletingId] =
+    useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
 
+  /* =========================================================
+     FETCH PROJECTS
+  ========================================================= */
+
   const fetchProjects = async () => {
     try {
-      const res = await fetch('/api/projects');
+      setLoading(true);
+
+      const res = await fetch('/api/projects', {
+        method: 'GET',
+        cache: 'no-store',
+      });
+
       const data = await res.json().catch(() => ({}));
 
       if (res.ok) {
         setProjects(data.projects || []);
       } else {
-        console.error('Failed to load projects:', res.status, data);
+        console.error(
+          'Failed to load projects:',
+          res.status,
+          data
+        );
+
         alert(
           `Failed to load projects (${res.status}): ${
             data.error || 'Unknown error'
@@ -59,7 +78,10 @@ export default function DashboardPage() {
       }
     } catch (err) {
       console.error('Failed to load projects:', err);
-      alert('Failed to load projects: network or server error');
+
+      alert(
+        'Failed to load projects: network or server error'
+      );
     } finally {
       setLoading(false);
     }
@@ -69,10 +91,19 @@ export default function DashboardPage() {
     fetchProjects();
   }, []);
 
-  const handleCreateProject = async (e: React.FormEvent) => {
+  /* =========================================================
+     CREATE PROJECT
+  ========================================================= */
+
+  const handleCreateProject = async (
+    e: React.FormEvent
+  ) => {
     e.preventDefault();
 
-    if (!newBotName.trim()) return;
+    const trimmedName = newBotName.trim();
+    const trimmedSiteUrl = siteUrl.trim();
+
+    if (!trimmedName) return;
 
     setCreating(true);
 
@@ -83,26 +114,39 @@ export default function DashboardPage() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          botName: newBotName.trim(),
+          botName: trimmedName,
+          siteUrl: trimmedSiteUrl,
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (res.ok && data.botId) {
         setShowCreateModal(false);
         setNewBotName('');
+        setSiteUrl('');
+
         router.push(`/dashboard/${data.botId}`);
       } else {
-        alert(data.error || 'Failed to create project');
+        alert(
+          data.error || 'Failed to create project'
+        );
       }
     } catch (err) {
-      console.error('Error creating project:', err);
+      console.error(
+        'Error creating project:',
+        err
+      );
+
       alert('Error creating project');
     } finally {
       setCreating(false);
     }
   };
+
+  /* =========================================================
+     DELETE PROJECT
+  ========================================================= */
 
   const confirmDeleteProject = async () => {
     if (!projectToDelete) return;
@@ -123,64 +167,109 @@ export default function DashboardPage() {
 
       if (res.ok) {
         setProjects((prev) =>
-          prev.filter((project) => project.botId !== botId)
+          prev.filter(
+            (project) => project.botId !== botId
+          )
         );
 
         setProjectToDelete(null);
       } else {
-        alert(data.error || 'Failed to delete project');
+        alert(
+          data.error ||
+            'Failed to delete project'
+        );
       }
     } catch (err) {
-      console.error('Error deleting project:', err);
+      console.error(
+        'Error deleting project:',
+        err
+      );
+
       alert('Error deleting project');
     } finally {
       setDeletingId(null);
     }
   };
 
-  const activeProjects = projects.filter((project) => project.botActive);
-  const inactiveProjects = projects.filter((project) => !project.botActive);
+  /* =========================================================
+     HELPERS
+  ========================================================= */
 
-  const filteredProjects = projects.filter((project) =>
-    project.botName.toLowerCase().includes(searchQuery.toLowerCase())
+  const activeProjects = projects.filter(
+    (project) => project.botActive
+  );
+
+  const inactiveProjects = projects.filter(
+    (project) => !project.botActive
+  );
+
+  const filteredProjects = projects.filter(
+    (project) =>
+      project.botName
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase())
   );
 
   const formatDate = (date: string) => {
     if (!date) return 'Recently created';
 
     try {
-      return new Date(date).toLocaleDateString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      });
+      return new Date(date).toLocaleDateString(
+        undefined,
+        {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        }
+      );
     } catch {
       return 'Recently created';
     }
   };
+
+  const formatSiteUrl = (url?: string) => {
+    if (!url) return '';
+
+    return url
+      .replace(/^https?:\/\//i, '')
+      .replace(/\/$/, '');
+  };
+
+  const getSiteHref = (url?: string) => {
+    if (!url) return '#';
+
+    return /^https?:\/\//i.test(url)
+      ? url
+      : `https://${url}`;
+  };
+
+  /* =========================================================
+     RENDER
+  ========================================================= */
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
       {/* =========================================================
           TOP NAVIGATION
       ========================================================= */}
+
       <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
         <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 shadow-lg shadow-indigo-500/20">
-                <Bot className="h-5 w-5 text-white" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 shadow-lg shadow-indigo-500/20">
+              <Bot className="h-5 w-5 text-white" />
+            </div>
+
+            <div>
+              <div className="text-sm font-bold tracking-tight text-slate-900">
+                Chatbot Studio
               </div>
 
-              <div>
-                <div className="text-sm font-bold tracking-tight text-slate-900">
-                  Chatbot Studio
-                </div>
-
-                <div className="hidden text-[10px] font-medium text-slate-400 sm:block">
-                  AI Assistant Platform
-                </div>
+              <div className="hidden text-[10px] font-medium text-slate-400 sm:block">
+                AI Assistant Platform
               </div>
             </div>
+          </div>
 
           <div className="flex items-center gap-2">
             <button
@@ -204,33 +293,41 @@ export default function DashboardPage() {
       {/* =========================================================
           MAIN
       ========================================================= */}
+
       <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         {/* =======================================================
             PAGE HEADER
         ======================================================= */}
-        <div className="flex flex-wrap justify-between items-center gap-4 border-b border-slate-200 pb-5 mb-6">
+
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-xl font-bold text-slate-900">
                 My Projects
               </h1>
 
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 Active
               </span>
             </div>
 
-            <p className="text-xs text-slate-500 mt-1">
-              Manage your AI assistants and chatbot configurations.
+            <p className="mt-1 text-xs text-slate-500">
+              Manage your AI assistants and chatbot
+              configurations.
             </p>
           </div>
 
           <button
-            onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-lg transition-all cursor-pointer"
+            type="button"
+            onClick={() => {
+              setNewBotName('');
+              setSiteUrl('');
+              setShowCreateModal(true);
+            }}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition-all hover:bg-indigo-700"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="h-3.5 w-3.5" />
             Create Project
           </button>
         </div>
@@ -238,60 +335,64 @@ export default function DashboardPage() {
         {/* =======================================================
             STATS
         ======================================================= */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+
+        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
           {/* Total */}
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   Total Projects
                 </p>
 
-                <p className="text-2xl font-bold text-slate-900 mt-1">
+                <p className="mt-1 text-2xl font-bold text-slate-900">
                   {projects.length}
                 </p>
               </div>
 
-              <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center">
-                <Layers3 className="w-5 h-5 text-indigo-600" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50">
+                <Layers3 className="h-5 w-5 text-indigo-600" />
               </div>
             </div>
           </div>
 
           {/* Active */}
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   Active Bots
                 </p>
 
-                <p className="text-2xl font-bold text-slate-900 mt-1">
+                <p className="mt-1 text-2xl font-bold text-slate-900">
                   {activeProjects.length}
                 </p>
               </div>
 
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center">
-                <Activity className="w-5 h-5 text-emerald-600" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50">
+                <Activity className="h-5 w-5 text-emerald-600" />
               </div>
             </div>
           </div>
 
           {/* Inactive */}
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   Inactive
                 </p>
 
-                <p className="text-2xl font-bold text-slate-900 mt-1">
+                <p className="mt-1 text-2xl font-bold text-slate-900">
                   {inactiveProjects.length}
                 </p>
               </div>
 
-              <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center">
-                <Circle className="w-5 h-5 text-slate-500" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100">
+                <Circle className="h-5 w-5 text-slate-500" />
               </div>
             </div>
           </div>
@@ -300,24 +401,29 @@ export default function DashboardPage() {
         {/* =======================================================
             SEARCH / TOOLBAR
         ======================================================= */}
+
         {!loading && projects.length > 0 && (
-          <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-xs mb-5">
-            <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-              <div className="relative flex-1 max-w-md">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
+            <div className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
+              <div className="relative max-w-md flex-1">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
 
                 <input
                   type="text"
                   placeholder="Search projects..."
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full h-9 pl-9 pr-4 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 placeholder:text-slate-400 outline-none focus:bg-white focus:border-indigo-500 transition-all"
+                  onChange={(e) =>
+                    setSearchQuery(e.target.value)
+                  }
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-4 text-xs text-slate-700 outline-none transition-all placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white"
                 />
               </div>
 
-              <div className="text-[11px] text-slate-400 px-2">
+              <div className="px-2 text-[11px] text-slate-400">
                 {filteredProjects.length}{' '}
-                {filteredProjects.length === 1 ? 'project' : 'projects'}
+                {filteredProjects.length === 1
+                  ? 'project'
+                  : 'projects'}
               </div>
             </div>
           </div>
@@ -326,17 +432,18 @@ export default function DashboardPage() {
         {/* =======================================================
             CONTENT
         ======================================================= */}
+
         {loading ? (
-          <div className="bg-white p-12 rounded-2xl border border-slate-200 shadow-xs flex flex-col items-center justify-center">
-            <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center mb-3">
-              <Loader2 className="w-5 h-5 text-indigo-600 animate-spin" />
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-12 shadow-xs">
+            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50">
+              <Loader2 className="h-5 w-5 animate-spin text-indigo-600" />
             </div>
 
             <p className="text-sm font-semibold text-slate-700">
               Loading projects
             </p>
 
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="mt-1 text-xs text-slate-400">
               Fetching your chatbot workspace...
             </p>
           </div>
@@ -344,25 +451,32 @@ export default function DashboardPage() {
           /* =====================================================
              EMPTY STATE
           ===================================================== */
-          <div className="bg-white p-10 sm:p-14 rounded-2xl border border-slate-200 shadow-xs text-center">
-            <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-4">
-              <Bot className="w-6 h-6" />
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-xs sm:p-14">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <Bot className="h-6 w-6" />
             </div>
 
             <h2 className="text-sm font-bold text-slate-900">
               Build your first AI assistant
             </h2>
 
-            <p className="text-xs text-slate-400 max-w-sm mx-auto mt-2 leading-relaxed">
-              Create a chatbot, customize its behavior, and embed it into your
-              website in just a few steps.
+            <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-slate-400">
+              Create a chatbot, customize its behavior,
+              and embed it into your website in just a few
+              steps.
             </p>
 
             <button
-              onClick={() => setShowCreateModal(true)}
-              className="mt-5 inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold transition-all cursor-pointer"
+              type="button"
+              onClick={() => {
+                setNewBotName('');
+                setSiteUrl('');
+                setShowCreateModal(true);
+              }}
+              className="mt-5 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white transition-all hover:bg-indigo-700"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="h-3.5 w-3.5" />
               Create Your First Project
             </button>
           </div>
@@ -370,16 +484,17 @@ export default function DashboardPage() {
           /* =====================================================
              NO SEARCH RESULTS
           ===================================================== */
-          <div className="bg-white p-12 rounded-2xl border border-slate-200 shadow-xs text-center">
-            <div className="w-10 h-10 mx-auto rounded-xl bg-slate-100 flex items-center justify-center mb-3">
-              <Search className="w-5 h-5 text-slate-400" />
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-xs">
+            <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100">
+              <Search className="h-5 w-5 text-slate-400" />
             </div>
 
             <p className="text-sm font-semibold text-slate-700">
               No matching projects
             </p>
 
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="mt-1 text-xs text-slate-400">
               Try searching for a different project name.
             </p>
           </div>
@@ -387,96 +502,128 @@ export default function DashboardPage() {
           /* =====================================================
              PROJECT GRID
           ===================================================== */
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {filteredProjects.map((proj) => (
-              <div
-                key={proj.botId}
-                onClick={() => router.push(`/dashboard/${proj.botId}`)}
-                className="group bg-white p-5 rounded-2xl border border-slate-200 shadow-xs cursor-pointer transition-all hover:border-indigo-300 hover:shadow-md"
-              >
-                {/* Card Header */}
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                        proj.botActive
-                          ? 'bg-indigo-50 text-indigo-600'
-                          : 'bg-slate-100 text-slate-400'
-                      }`}
-                    >
-                      <Bot className="w-5 h-5" />
-                    </div>
 
-                    <div className="min-w-0">
-                      <h2 className="text-sm font-bold text-slate-900 truncate group-hover:text-indigo-600 transition-colors">
-                        {proj.botName}
-                      </h2>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {filteredProjects.map((proj) => {
+              const formattedUrl = formatSiteUrl(
+                proj.siteUrl
+              );
 
-                      <p className="text-[10px] font-mono text-slate-400 truncate mt-0.5">
-                          {siteUrl.trim() && (
-      <a
-        href={siteUrl.trim()}
-        target="_blank"
-        rel="noopener noreferrer"
-        title={`Open ${siteUrl.trim()}`}
-        className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-md transition-colors"
-      >
-        <ExternalLink className="w-3.5 h-3.5" />
-      </a>
-    )}
-                      </p>
-                    </div>
-                  </div>
+              return (
+                <div
+                  key={proj.botId}
+                  onClick={() =>
+                    router.push(
+                      `/dashboard/${proj.botId}`
+                    )
+                  }
+                  className="group cursor-pointer rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition-all hover:border-indigo-300 hover:shadow-md"
+                >
+                  {/* Card Header */}
 
-                  {/* Delete */}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setProjectToDelete(proj);
-                    }}
-                    title="Delete project"
-                    className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer shrink-0"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-
-                {/* Divider */}
-                <div className="border-t border-slate-100 my-5" />
-
-                {/* Card Footer */}
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[10px] font-bold shrink-0 ${
-                        proj.botActive
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-slate-100 text-slate-500'
-                      }`}
-                    >
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
                           proj.botActive
-                            ? 'bg-emerald-500'
-                            : 'bg-slate-400'
+                            ? 'bg-indigo-50 text-indigo-600'
+                            : 'bg-slate-100 text-slate-400'
                         }`}
-                      />
+                      >
+                        <Bot className="h-5 w-5" />
+                      </div>
 
-                      {proj.botActive ? 'Active' : 'Inactive'}
-                    </span>
+                      <div className="min-w-0">
+                        <h2 className="truncate text-sm font-bold text-slate-900 transition-colors group-hover:text-indigo-600">
+                          {proj.botName}
+                        </h2>
 
-                    <span className="text-[10px] text-slate-400 truncate">
-                      Created {formatDate(proj.createdAt)}
-                    </span>
+                        {/* SITE URL */}
+
+                        {formattedUrl ? (
+                          <div className="mt-1 flex min-w-0 items-center gap-1.5">
+                            <span className="truncate text-[10px] font-mono text-slate-400">
+                              {formattedUrl}
+                            </span>
+
+                            <a
+                              href={getSiteHref(
+                                proj.siteUrl
+                              )}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={`Open ${proj.siteUrl}`}
+                              onClick={(e) =>
+                                e.stopPropagation()
+                              }
+                              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-indigo-50 hover:text-indigo-600"
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          </div>
+                        ) : (
+                          <p className="mt-1 text-[10px] text-slate-300">
+                            No website connected
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Delete */}
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setProjectToDelete(proj);
+                      }}
+                      title="Delete project"
+                      className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
                   </div>
 
-                  <div className="w-7 h-7 rounded-lg flex items-center justify-center bg-slate-50 group-hover:bg-indigo-50 text-slate-400 group-hover:text-indigo-600 transition-colors shrink-0">
-                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  {/* Divider */}
+
+                  <div className="my-5 border-t border-slate-100" />
+
+                  {/* Card Footer */}
+
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-[10px] font-bold ${
+                          proj.botActive
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : 'bg-slate-100 text-slate-500'
+                        }`}
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            proj.botActive
+                              ? 'bg-emerald-500'
+                              : 'bg-slate-400'
+                          }`}
+                        />
+
+                        {proj.botActive
+                          ? 'Active'
+                          : 'Inactive'}
+                      </span>
+
+                      <span className="truncate text-[10px] text-slate-400">
+                        Created {formatDate(proj.createdAt)}
+                      </span>
+                    </div>
+
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-slate-400 transition-colors group-hover:bg-indigo-50 group-hover:text-indigo-600">
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </main>
@@ -484,46 +631,60 @@ export default function DashboardPage() {
       {/* =========================================================
           CREATE MODAL
       ========================================================= */}
+
       {showCreateModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
           onMouseDown={(e) => {
-            if (e.target === e.currentTarget && !creating) {
+            if (
+              e.target === e.currentTarget &&
+              !creating
+            ) {
               setShowCreateModal(false);
+              setNewBotName('');
+              setSiteUrl('');
             }
           }}
         >
-          <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
+          <div className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
             {/* Header */}
+
             <div className="flex items-start justify-between p-6 pb-4">
               <div>
-                <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center mb-3">
-                  <Bot className="w-5 h-5 text-indigo-600" />
+                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50">
+                  <Bot className="h-5 w-5 text-indigo-600" />
                 </div>
 
                 <h3 className="text-sm font-bold text-slate-900">
                   Create New Project
                 </h3>
 
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="mt-1 text-xs text-slate-400">
                   Give your AI assistant a memorable name.
                 </p>
               </div>
 
               <button
                 type="button"
-                onClick={() => setShowCreateModal(false)}
+                onClick={() => {
+                  setShowCreateModal(false);
+                  setNewBotName('');
+                  setSiteUrl('');
+                }}
                 disabled={creating}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer disabled:opacity-50"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
               >
-                <X className="w-4 h-4" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
             {/* Form */}
+
             <form onSubmit={handleCreateProject}>
               <div className="px-6 pb-6">
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                {/* Project Name */}
+
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
                   Project Name
                 </label>
 
@@ -531,57 +692,88 @@ export default function DashboardPage() {
                   type="text"
                   placeholder="e.g. Customer Support Bot"
                   value={newBotName}
-                  onChange={(e) => setNewBotName(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-indigo-500"
+                  onChange={(e) =>
+                    setNewBotName(e.target.value)
+                  }
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-indigo-500"
                   required
                   autoFocus
                   disabled={creating}
                 />
 
-                <label className="block text-xs font-semibold text-slate-700 mb-1 mt-4">
+                {/* Site URL */}
+
+                <label className="mb-1 mt-4 block text-xs font-semibold text-slate-700">
                   Site URL
                 </label>
 
-                <input
-                          type="url"
-                          placeholder="https://yourclientsite.com"
-                          value={siteUrl}
-                          onChange={(e) =>
-                            setSiteUrl(e.target.value)
-                          }
-                          className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-indigo-500"
-                        />
+                <div className="relative">
+                  <input
+                    type="url"
+                    placeholder="https://yourclientsite.com"
+                    value={siteUrl}
+                    onChange={(e) =>
+                      setSiteUrl(e.target.value)
+                    }
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 pr-10 text-xs outline-none focus:border-indigo-500"
+                    disabled={creating}
+                  />
 
-                <p className="text-[9px] text-slate-400 mt-5">
-                  You can customize the bot&apos;s behavior and appearance after
-                  creating it.
+                  {siteUrl.trim() && (
+                    <a
+                      href={getSiteHref(siteUrl)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={`Open ${siteUrl}`}
+                      onClick={(e) =>
+                        e.stopPropagation()
+                      }
+                      className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-indigo-50 hover:text-indigo-600"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                </div>
+
+                <p className="mt-5 text-[9px] text-slate-400">
+                  The website URL will be saved with this
+                  project and can be changed later from the
+                  bot configuration page.
                 </p>
               </div>
 
               {/* Footer */}
-              <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+
+              <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-6 py-4">
                 <button
                   type="button"
-                  onClick={() => setShowCreateModal(false)}
+                  onClick={() => {
+                    setShowCreateModal(false);
+                    setNewBotName('');
+                    setSiteUrl('');
+                  }}
                   disabled={creating}
-                  className="px-4 py-2 border border-slate-200 bg-white text-slate-600 font-semibold text-xs rounded-lg hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
+                  className="cursor-pointer rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50"
                 >
                   Cancel
                 </button>
 
                 <button
                   type="submit"
-                  disabled={creating || !newBotName.trim()}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={
+                    creating ||
+                    !newBotName.trim()
+                  }
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition-all hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {creating ? (
                     <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       Creating...
                     </>
                   ) : (
                     <>
-                      <Plus className="w-3.5 h-3.5" />
+                      <Plus className="h-3.5 w-3.5" />
                       Create Project
                     </>
                   )}
@@ -595,19 +787,20 @@ export default function DashboardPage() {
       {/* =========================================================
           DELETE MODAL
       ========================================================= */}
+
       {projectToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
-          <div className="w-full max-w-sm bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
+          <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
             <div className="p-6">
-              <div className="w-11 h-11 rounded-xl bg-red-50 flex items-center justify-center mb-4">
-                <Trash2 className="w-5 h-5 text-red-600" />
+              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-red-50">
+                <Trash2 className="h-5 w-5 text-red-600" />
               </div>
 
               <h3 className="text-sm font-bold text-slate-900">
                 Delete Project?
               </h3>
 
-              <p className="text-xs text-slate-500 leading-relaxed mt-2">
+              <p className="mt-2 text-xs leading-relaxed text-slate-500">
                 You&apos;re about to permanently delete{' '}
                 <span className="font-semibold text-slate-800">
                   &quot;{projectToDelete.botName}&quot;
@@ -616,12 +809,17 @@ export default function DashboardPage() {
               </p>
             </div>
 
-            <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+            <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-6 py-4">
               <button
                 type="button"
-                onClick={() => setProjectToDelete(null)}
-                disabled={deletingId === projectToDelete.botId}
-                className="px-4 py-2 border border-slate-200 bg-white text-slate-600 font-semibold text-xs rounded-lg hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
+                onClick={() =>
+                  setProjectToDelete(null)
+                }
+                disabled={
+                  deletingId ===
+                  projectToDelete.botId
+                }
+                className="cursor-pointer rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -629,17 +827,21 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={confirmDeleteProject}
-                disabled={deletingId === projectToDelete.botId}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                disabled={
+                  deletingId ===
+                  projectToDelete.botId
+                }
+                className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-50"
               >
-                {deletingId === projectToDelete.botId ? (
+                {deletingId ===
+                projectToDelete.botId ? (
                   <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     Deleting...
                   </>
                 ) : (
                   <>
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="h-3.5 w-3.5" />
                     Delete
                   </>
                 )}
