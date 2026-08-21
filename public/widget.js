@@ -207,7 +207,8 @@
 
             flex-direction: column;
 
-            overflow: hidden;
+            overflow: visible;
+                visibility: hidden;
 
             background:
               linear-gradient(
@@ -252,7 +253,9 @@
 
           .ilf-chat-window.open {
             opacity: 1;
-            display: block;
+            display: flex;
+
+            visibility: visible;
 
             transform:
               translateY(0)
