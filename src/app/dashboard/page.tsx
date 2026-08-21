@@ -524,6 +524,20 @@ export default function DashboardPage() {
                   disabled={creating}
                 />
 
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Site URL
+                </label>
+
+                <input
+                          type="url"
+                          placeholder="https://yourclientsite.com"
+                          value={siteUrl}
+                          onChange={(e) =>
+                            setSiteUrl(e.target.value)
+                          }
+                          className={`${inputClass} pl-10`}
+                        />
+
                 <p className="text-[11px] text-slate-400 mt-1">
                   You can customize the bot&apos;s behavior and appearance after
                   creating it.
