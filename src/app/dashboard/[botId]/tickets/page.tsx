@@ -237,8 +237,8 @@ export default function TicketsPage({
                 <span className="text-xs font-semibold text-slate-700">
                   {leads.length}{' '}
                   {leads.length === 1
-                    ? 'ticket'
-                    : 'tickets'}
+                    ? 'total ticket'
+                    : 'total tickets'}
                 </span>
               </div>
             )}
