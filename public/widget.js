@@ -205,10 +205,9 @@
             max-width: calc(100vw - 32px);
             max-height: calc(100vh - 100px);
 
-            display: flex;
             flex-direction: column;
 
-            overflow: visible;
+            overflow: hidden;
 
             background:
               linear-gradient(
@@ -231,7 +230,7 @@
             -webkit-backdrop-filter: blur(20px);
 
             opacity: 0;
-            visibility: hidden;
+            display: none;
 
             transform:
               translateY(18px)
@@ -253,7 +252,7 @@
 
           .ilf-chat-window.open {
             opacity: 1;
-            visibility: visible;
+            display: block;
 
             transform:
               translateY(0)
@@ -706,7 +705,7 @@
             padding: 11px 13px;
 
             border-radius:
-              5px
+              0px
               17px
               17px
               17px;
@@ -733,28 +732,6 @@
             word-break: break-word;
           }
 
-          .ilf-msg-bot::before {
-            content: "";
-
-            position: absolute;
-
-            left: -4px;
-            top: 12px;
-
-            width: 8px;
-            height: 8px;
-
-            background: #fff;
-
-            border-left:
-              1px solid rgba(15,23,42,.065);
-
-            border-bottom:
-              1px solid rgba(15,23,42,.065);
-
-            transform: rotate(45deg);
-          }
-
 
           /*
            * =====================================================
@@ -769,7 +746,7 @@
 
             border-radius:
               17px
-              5px
+              0px
               17px
               17px;
 
