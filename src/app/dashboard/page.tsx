@@ -538,7 +538,7 @@ export default function DashboardPage() {
                   disabled={creating}
                 />
 
-                <label className="block text-xs font-semibold text-slate-700 mb-1 mt-5">
+                <label className="block text-xs font-semibold text-slate-700 mb-1 mt-4">
                   Site URL
                 </label>
 
@@ -552,7 +552,7 @@ export default function DashboardPage() {
                           className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-indigo-500"
                         />
 
-                <p className="text-[11px] text-slate-400 mt-1">
+                <p className="text-[9px] text-slate-400 mt-5">
                   You can customize the bot&apos;s behavior and appearance after
                   creating it.
                 </p>
