@@ -164,10 +164,6 @@ export default function DashboardPage() {
       <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
         <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-              <Link
-              href="/dashboard"
-              className="flex items-center gap-3"
-            >
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 shadow-lg shadow-indigo-500/20">
                 <Bot className="h-5 w-5 text-white" />
               </div>
@@ -181,7 +177,6 @@ export default function DashboardPage() {
                   AI Assistant Platform
                 </div>
               </div>
-            </Link>
 
           <div className="flex items-center gap-2">
             <button
