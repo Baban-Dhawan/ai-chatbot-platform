@@ -1039,7 +1039,7 @@
           .ilf-send-btn {
             position: absolute;
 
-            right: 4px;
+            right: 0;
 
             width: 34px;
             height: 34px;
@@ -1309,7 +1309,7 @@
           .ilf-lead-input,
           .ilf-lead-textarea {
             width: 100%;
-
+    min-height: 42px;
             padding: 9px 10px;
 
             border:
