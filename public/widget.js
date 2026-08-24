@@ -1,4 +1,3 @@
-```javascript
 (function () {
   'use strict';
 
@@ -4093,4 +4092,3 @@
     initWidget();
   }
 })();
-```
