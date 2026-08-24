@@ -51,9 +51,7 @@
      * ---------------------------------------------------------
      */
 
-    fetch(
-      `${baseUrl}/api/bot?botId=${encodeURIComponent(botId)}&t=${Date.now()}`
-    )
+    fetch(`${baseUrl}/api/bot?botId=${encodeURIComponent(botId)}&t=${Date.now()}`)
       .then(function (res) {
         if (!res.ok) {
           throw new Error('Failed to load bot configuration');
@@ -72,33 +70,19 @@
          * ---------------------------------------------------------
          */
 
-        const themeColor =
-          config.themeColor || '#8B5CF6';
+        const themeColor = config.themeColor || '#8B5CF6';
+        const textColor = config.textColor || '#172033';
+        const bgColor = config.bgColor || '#FFFFFF';
 
-        const textColor =
-          config.textColor || '#172033';
-
-        const bgColor =
-          config.bgColor || '#FFFFFF';
-
-        const position =
-          config.position || 'bottom-right';
-
-        /*
-         * IMPORTANT:
-         * This is now the default welcome message.
-         *
-         * {name} is replaced after the visitor provides their name.
-         */
+        const position = config.position || 'bottom-right';
 
         const welcomeMessage =
           config.welcomeMessage ||
-          "Hi {name}! You're speaking with our AI Agent. I can help with most questions right away, but if I can't resolve it, I'll make sure to connect you to our support team.";
+          'Hello! How can I help you today?';
 
-        const quickOptions =
-          Array.isArray(config.quickOptions)
-            ? config.quickOptions
-            : [];
+        const quickOptions = Array.isArray(config.quickOptions)
+          ? config.quickOptions
+          : [];
 
         const leadCaptureEnabled =
           !!config.leadCaptureEnabled;
@@ -116,8 +100,7 @@
         const preChatFormEnabled =
           !!config.preChatFormEnabled;
 
-        const customCss =
-          config.customCss || '';
+        const customCss = config.customCss || '';
 
         /*
          * ---------------------------------------------------------
@@ -158,16 +141,12 @@
         /*
          * ---------------------------------------------------------
          * PREMIUM STYLES
-         *
-         * DESIGN/ANIMATIONS ARE KEPT UNCHANGED.
          * ---------------------------------------------------------
          */
 
-        const style =
-          document.createElement('style');
+        const style = document.createElement('style');
 
-        style.id =
-          `ilf-custom-style-${botId}`;
+        style.id = `ilf-custom-style-${botId}`;
 
         style.textContent = `
 
@@ -229,7 +208,7 @@
             flex-direction: column;
 
             overflow: visible;
-            visibility: hidden;
+                visibility: hidden;
 
             background:
               linear-gradient(
@@ -1309,7 +1288,7 @@
           .ilf-lead-input,
           .ilf-lead-textarea {
             width: 100%;
-    min-height: 42px;
+
             padding: 9px 10px;
 
             border:
@@ -1713,6 +1692,9 @@
            * =====================================================
            * EXPANDED MODE
            * =====================================================
+           *
+           * IMPORTANT:
+           * Not extremely wide.
            */
 
           .ilf-widget-wrapper.ilf-expanded
@@ -1990,12 +1972,8 @@
          */
 
         function escapeHtml(str) {
-          const div =
-            document.createElement('div');
-
-          div.textContent =
-            String(str || '');
-
+          const div = document.createElement('div');
+          div.textContent = String(str || '');
           return div.innerHTML;
         }
 
@@ -2005,12 +1983,7 @@
         function linkify(text) {
           return text.replace(
             LINK_RE,
-            function (
-              match,
-              url,
-              email,
-              phone
-            ) {
+            function (match, url, email, phone) {
               if (url) {
                 const trailMatch =
                   url.match(/[).,!?]+$/);
@@ -2022,10 +1995,7 @@
 
                 const clean =
                   trail
-                    ? url.slice(
-                        0,
-                        -trail.length
-                      )
+                    ? url.slice(0, -trail.length)
                     : url;
 
                 let label;
@@ -2034,10 +2004,7 @@
                   label =
                     new URL(clean)
                       .hostname
-                      .replace(
-                        /^www\./,
-                        ''
-                      );
+                      .replace(/^www\./, '');
                 } catch (err) {
                   label = clean;
                 }
@@ -2054,16 +2021,10 @@
 
               if (phone) {
                 const digits =
-                  phone.replace(
-                    /[^\d+]/g,
-                    ''
-                  );
+                  phone.replace(/[^\d+]/g, '');
 
                 if (
-                  digits.replace(
-                    /\D/g,
-                    ''
-                  ).length < 7
+                  digits.replace(/\D/g, '').length < 7
                 ) {
                   return match;
                 }
@@ -2099,11 +2060,7 @@
           let listType = null;
 
           function flushList() {
-            if (
-              !listBuffer.length
-            ) {
-              return;
-            }
+            if (!listBuffer.length) return;
 
             out +=
               `<${listType}>` +
@@ -2120,59 +2077,46 @@
             listType = null;
           }
 
-          lines.forEach(
-            function (line) {
-              const trimmed =
-                line.trim();
+          lines.forEach(function (line) {
+            const trimmed =
+              line.trim();
 
-              const bullet =
-                trimmed.match(
-                  /^[-*•+]\s+(.*)/
-                );
+            const bullet =
+              trimmed.match(
+                /^[-*•+]\s+(.*)/
+              );
 
-              const numbered =
-                trimmed.match(
-                  /^\d+[.)]\s+(.*)/
-                );
+            const numbered =
+              trimmed.match(
+                /^\d+[.)]\s+(.*)/
+              );
 
-              if (bullet) {
-                if (
-                  listType !==
-                  'ul'
-                ) {
-                  flushList();
-                  listType =
-                    'ul';
-                }
-
-                listBuffer.push(
-                  bullet[1]
-                );
-              } else if (
-                numbered
-              ) {
-                if (
-                  listType !==
-                  'ol'
-                ) {
-                  flushList();
-                  listType =
-                    'ol';
-                }
-
-                listBuffer.push(
-                  numbered[1]
-                );
-              } else {
+            if (bullet) {
+              if (listType !== 'ul') {
                 flushList();
+                listType = 'ul';
+              }
 
-                if (trimmed) {
-                  out +=
-                    `<p>${trimmed}</p>`;
-                }
+              listBuffer.push(
+                bullet[1]
+              );
+            } else if (numbered) {
+              if (listType !== 'ol') {
+                flushList();
+                listType = 'ol';
+              }
+
+              listBuffer.push(
+                numbered[1]
+              );
+            } else {
+              flushList();
+
+              if (trimmed) {
+                out += `<p>${trimmed}</p>`;
               }
             }
-          );
+          });
 
           flushList();
 
@@ -2198,25 +2142,20 @@
                 STORAGE_KEY
               );
 
-            if (!raw) {
-              return null;
-            }
+            if (!raw) return null;
 
             const parsed =
               JSON.parse(raw);
 
             const age =
               Date.now() -
-              (
-                parsed.lastActivity ||
-                0
-              );
+              (parsed.lastActivity || 0);
 
             if (
               age >
               sessionTimeoutMinutes *
-                60 *
-                1000
+              60 *
+              1000
             ) {
               localStorage.removeItem(
                 STORAGE_KEY
@@ -2255,15 +2194,12 @@
         const state = {
           messages:
             restored &&
-            Array.isArray(
-              restored.messages
-            )
+            Array.isArray(restored.messages)
               ? restored.messages
               : [
                   {
                     role: 'bot',
-                    text:
-                      welcomeMessage,
+                    text: welcomeMessage,
                     cards: [],
                   },
                 ],
@@ -2313,32 +2249,6 @@
             restored
               ? !!restored.testingPromptAnswered
               : false,
-
-          /*
-           * The visitor's first question/quick-option
-           * waits here until contact collection finishes.
-           */
-          pendingUserMessage:
-            restored
-              ? restored.pendingUserMessage ||
-                null
-              : null,
-
-          /*
-           * Contact collection state.
-           */
-          contactCollectionComplete:
-            restored
-              ? !!restored.contactCollectionComplete
-              : false,
-
-          contactCollectionActive:
-            false,
-
-          contactStep:
-            restored
-              ? restored.contactStep || null
-              : null,
         };
 
         function saveState() {
@@ -2373,15 +2283,6 @@
                 testingPromptAnswered:
                   state.testingPromptAnswered,
 
-                pendingUserMessage:
-                  state.pendingUserMessage,
-
-                contactCollectionComplete:
-                  state.contactCollectionComplete,
-
-                contactStep:
-                  state.contactStep,
-
                 lastActivity:
                   Date.now(),
               })
@@ -2398,13 +2299,6 @@
                   .split(/\s+/)[0]
               : '';
 
-          /*
-           * Before the visitor gives their name,
-           * "there" is used.
-           *
-           * After name collection:
-           * Hi John!
-           */
           return String(text || '')
             .replace(
               /\{name\}/g,
@@ -2777,20 +2671,6 @@
 
         /*
          * ---------------------------------------------------------
-         * INPUT AREA STATE
-         *
-         * This changes only the content of the existing input area.
-         * No visual design changes.
-         * ---------------------------------------------------------
-         */
-
-        const inputArea =
-          chatBox.querySelector(
-            '.ilf-input-area'
-          );
-
-        /*
-         * ---------------------------------------------------------
          * OPEN / CLOSE
          * ---------------------------------------------------------
          */
@@ -2818,7 +2698,7 @@
 
           if (open) {
             setTimeout(function () {
-              focusCurrentInput();
+              inputField.focus();
             }, 220);
           }
         }
@@ -2840,7 +2720,6 @@
           'click',
           function () {
             setOpen(false);
-
             menuDropdown.classList.remove(
               'open'
             );
@@ -2929,12 +2808,15 @@
           }
         );
 
+        /*
+         * ESC closes menu/expanded
+         */
+
         document.addEventListener(
           'keydown',
           function (event) {
-            if (event.key !== 'Escape') {
+            if (event.key !== 'Escape')
               return;
-            }
 
             menuDropdown.classList.remove(
               'open'
@@ -2998,333 +2880,6 @@
 
         /*
          * ---------------------------------------------------------
-         * CURRENT INPUT HELPERS
-         * ---------------------------------------------------------
-         */
-
-        function focusCurrentInput() {
-          const current =
-            inputArea.querySelector(
-              'input, textarea'
-            );
-
-          if (current) {
-            setTimeout(
-              function () {
-                current.focus();
-              },
-              50
-            );
-          }
-        }
-
-        function clearInputArea() {
-          inputArea.innerHTML = '';
-        }
-
-        function restoreChatInput() {
-          inputArea.innerHTML = `
-
-            <div class="ilf-input-wrap">
-
-              <input
-                type="text"
-                id="ilf-input-${botId}"
-                class="ilf-input-field"
-                placeholder="Ask me anything..."
-                autocomplete="off"
-                aria-label="Message"
-              />
-
-              <button
-                type="button"
-                id="ilf-send-${botId}"
-                class="ilf-send-btn"
-                aria-label="Send message"
-                title="Send"
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M22 2L11 13"></path>
-                  <path d="M22 2L15 22L11 13L2 9L22 2Z"></path>
-                </svg>
-              </button>
-
-            </div>
-
-          `;
-
-          const newInput =
-            inputArea.querySelector(
-              `#ilf-input-${botId}`
-            );
-
-          const newSend =
-            inputArea.querySelector(
-              `#ilf-send-${botId}`
-            );
-
-          newSend.addEventListener(
-            'click',
-            function () {
-              sendMessage();
-            }
-          );
-
-          newInput.addEventListener(
-            'keydown',
-            function (event) {
-              if (
-                event.key ===
-                'Enter'
-              ) {
-                event.preventDefault();
-
-                sendMessage();
-              }
-            }
-          );
-
-          /*
-           * Reassign the variables used throughout
-           * the widget.
-           */
-          inputFieldRef.value =
-            newInput;
-
-          sendBtnRef.value =
-            newSend;
-
-          focusCurrentInput();
-        }
-
-        /*
-         * Mutable references because the input area
-         * is dynamically replaced during contact collection.
-         */
-
-        const inputFieldRef = {
-          value: inputField,
-        };
-
-        const sendBtnRef = {
-          value: sendBtn,
-        };
-
-        function getInputField() {
-          return inputFieldRef.value;
-        }
-
-        function getSendButton() {
-          return sendBtnRef.value;
-        }
-
-        /*
-         * ---------------------------------------------------------
-         * CONTACT INPUT
-         * ---------------------------------------------------------
-         */
-
-        function showContactInput(
-          type,
-          options
-        ) {
-          clearInputArea();
-
-          const wrap =
-            document.createElement(
-              'div'
-            );
-
-          wrap.className =
-            'ilf-input-wrap';
-
-          const input =
-            document.createElement(
-              type === 'textarea'
-                ? 'textarea'
-                : 'input'
-            );
-
-          input.className =
-            type === 'textarea'
-              ? 'ilf-lead-textarea'
-              : 'ilf-lead-input';
-
-          input.autocomplete =
-            type === 'email'
-              ? 'email'
-              : type === 'tel'
-              ? 'tel'
-              : 'name';
-
-          if (
-            options &&
-            options.placeholder
-          ) {
-            input.placeholder =
-              options.placeholder;
-          }
-
-          if (
-            options &&
-            options.value
-          ) {
-            input.value =
-              options.value;
-          }
-
-          if (
-            type === 'email'
-          ) {
-            input.type =
-              'email';
-          } else if (
-            type === 'tel'
-          ) {
-            input.type =
-              'tel';
-          } else if (
-            type === 'text'
-          ) {
-            input.type =
-              'text';
-          }
-
-          const button =
-            document.createElement(
-              'button'
-            );
-
-          button.type =
-            'button';
-
-          button.className =
-            'ilf-send-btn';
-
-          button.setAttribute(
-            'aria-label',
-            options &&
-            options.buttonLabel
-              ? options.buttonLabel
-              : 'Next'
-          );
-
-          button.title =
-            options &&
-            options.buttonLabel
-              ? options.buttonLabel
-              : 'Next';
-
-          button.textContent =
-            options &&
-            options.buttonLabel ===
-              'Send'
-              ? '➤'
-              : '→';
-
-          wrap.appendChild(
-            input
-          );
-
-          /*
-           * For the contact fields we keep the same
-           * input-area structure/design but use the
-           * existing send-button appearance.
-           */
-          const buttonWrap =
-            document.createElement(
-              'div'
-            );
-
-          buttonWrap.style.position =
-            'absolute';
-
-          buttonWrap.style.right =
-            '4px';
-
-          buttonWrap.style.top =
-            '4px';
-
-          buttonWrap.appendChild(
-            button
-          );
-
-          wrap.appendChild(
-            buttonWrap
-          );
-
-          inputArea.appendChild(
-            wrap
-          );
-
-          inputFieldRef.value =
-            input;
-
-          sendBtnRef.value =
-            button;
-
-          if (
-            type === 'tel'
-          ) {
-            input.addEventListener(
-              'input',
-              function (event) {
-                event.target.value =
-                  formatPhoneAsTyped(
-                    event.target.value
-                  );
-              }
-            );
-          }
-
-          button.addEventListener(
-            'click',
-            function () {
-              if (
-                options &&
-                typeof options.onSubmit ===
-                  'function'
-              ) {
-                options.onSubmit(
-                  input.value.trim()
-                );
-              }
-            }
-          );
-
-          input.addEventListener(
-            'keydown',
-            function (event) {
-              if (
-                event.key ===
-                'Enter'
-              ) {
-                event.preventDefault();
-
-                button.click();
-              }
-            }
-          );
-
-          setTimeout(
-            function () {
-              input.focus();
-            },
-            50
-          );
-        }
-
-        /*
-         * ---------------------------------------------------------
          * RENDER BOT
          * ---------------------------------------------------------
          */
@@ -3352,9 +2907,7 @@
             'ilf-msg-bot';
 
           bubble.innerHTML =
-            formatMessage(
-              substituteName(text)
-            );
+            formatMessage(text);
 
           row.appendChild(
             bubble
@@ -3387,14 +2940,10 @@
                 btn.className =
                   'ilf-option-btn';
 
-                btn.type =
-                  'button';
+                btn.type = 'button';
 
                 btn.textContent =
-                  typeof option ===
-                  'string'
-                    ? option
-                    : option.label;
+                  option;
 
                 btn.addEventListener(
                   'click',
@@ -3402,33 +2951,26 @@
                     optionsWrap.style.display =
                       'none';
 
-                    const selectedText =
-                      typeof option ===
-                      'string'
-                        ? option
-                        : option.label;
-
                     if (
                       isContactTrigger(
-                        selectedText
+                        option
                       )
                     ) {
                       renderUserMessage(
-                        selectedText
+                        option
                       );
 
                       state.messages.push({
                         role: 'user',
-                        text:
-                          selectedText,
+                        text: option,
                       });
 
                       saveState();
 
-                      showContactSupportMessage();
+                      showLeadForm();
                     } else {
-                      beginContactCollection(
-                        selectedText
+                      sendMessage(
+                        option
                       );
                     }
                   }
@@ -3543,9 +3085,8 @@
               `ilf-options-container-${botId}`
             );
 
-          if (existing) {
+          if (existing)
             existing.remove();
-          }
 
           const allOptions =
             quickOptions.concat([
@@ -3593,33 +3134,79 @@
                   const label =
                     option.label;
 
+                  const answer =
+                    option.answer;
+
+                  renderUserMessage(
+                    label
+                  );
+
+                  state.messages.push({
+                    role: 'user',
+                    text: label,
+                  });
+
+                  saveState();
+
                   if (
                     isContactTrigger(
                       label
                     ) ||
                     isContactTrigger(
-                      option.answer
+                      answer
                     )
                   ) {
-                    renderUserMessage(
-                      label
+                    showLeadForm();
+                  } else if (
+                    answer === 'custom'
+                  ) {
+                    inputField.focus();
+
+                    setTimeout(
+                      function () {
+                        const followUp =
+                          'How can I help you today? Please type your request below.';
+
+                        renderBotMessage(
+                          followUp,
+                          [],
+                          false
+                        );
+
+                        state.messages.push({
+                          role: 'bot',
+                          text: followUp,
+                        });
+
+                        saveState();
+
+                        messagesContainer.scrollTop =
+                          messagesContainer.scrollHeight;
+                      },
+                      250
                     );
+                  } else {
+                    setTimeout(
+                      function () {
+                        renderBotMessage(
+                          answer,
+                          [],
+                          false
+                        );
 
-                    state.messages.push({
-                      role: 'user',
-                      text: label,
-                    });
+                        state.messages.push({
+                          role: 'bot',
+                          text: answer,
+                        });
 
-                    saveState();
+                        saveState();
 
-                    showContactSupportMessage();
-
-                    return;
+                        messagesContainer.scrollTop =
+                          messagesContainer.scrollHeight;
+                      },
+                      250
+                    );
                   }
-
-                  beginContactCollection(
-                    label
-                  );
                 }
               );
 
@@ -3668,13 +3255,9 @@
             }
           );
 
-          /*
-           * Only show quick options on a brand-new chat.
-           */
           if (
             !restored &&
-            quickOptions.length &&
-            !state.visitorMessageCount
+            quickOptions.length
           ) {
             renderQuickOptions();
           }
@@ -3689,7 +3272,7 @@
 
         /*
          * ---------------------------------------------------------
-         * PHONE FORMAT
+         * PRE CHAT
          * ---------------------------------------------------------
          */
 
@@ -3698,10 +3281,7 @@
         ) {
           const cleaned =
             String(value || '')
-              .replace(
-                /[^\d+]/g,
-                ''
-              );
+              .replace(/[^\d+]/g, '');
 
           if (
             cleaned.startsWith('+') &&
@@ -3716,15 +3296,10 @@
               ''
             );
 
-          if (
-            digits.length <= 3
-          ) {
+          if (digits.length <= 3)
             return digits;
-          }
 
-          if (
-            digits.length <= 6
-          ) {
+          if (digits.length <= 6) {
             return `(${digits.slice(
               0,
               3
@@ -3740,616 +3315,126 @@
           )}-${digits.slice(6, 10)}`;
         }
 
-        /*
-         * ---------------------------------------------------------
-         * CONTACT COLLECTION
-         * ---------------------------------------------------------
-         *
-         * Flow:
-         *
-         * Name
-         *   ↓
-         * Email
-         *   ↓
-         * Phone
-         *   ↓
-         * Thank you
-         *   ↓
-         * Original question sent to API
-         *
-         * ---------------------------------------------------------
-         */
-
-        function beginContactCollection(
-          originalMessage
-        ) {
-          if (
-            state.contactCollectionComplete &&
-            state.visitorIdentity
-          ) {
-            continueWithUserMessage(
-              originalMessage
-            );
-
-            return;
-          }
-
-          state.pendingUserMessage =
-            originalMessage;
-
-          state.contactCollectionActive =
-            true;
-
-          state.contactStep =
-            'name';
-
-          saveState();
-
-          renderUserMessage(
-            originalMessage
-          );
-
-          state.messages.push({
-            role: 'user',
-            text: originalMessage,
-          });
-
-          /*
-           * Add the required message.
-           */
-          renderBotMessage(
-            'In case we get disconnected, please provide your information first.',
-            [],
-            false
-          );
-
-          state.messages.push({
-            role: 'bot',
-            text:
-              'In case we get disconnected, please provide your information first.',
-          });
-
-          saveState();
-
-          showNameInput();
-        }
-
-        function showNameInput() {
-          state.contactStep =
-            'name';
-
-          saveState();
-
-          showContactInput(
-            'text',
-            {
-              placeholder:
-                'Your name',
-              buttonLabel:
-                'Next',
-              onSubmit:
-                handleNameSubmit,
-            }
-          );
-        }
-
-        function handleNameSubmit(
-          name
-        ) {
-          name =
-            String(
-              name || ''
-            ).trim();
-
-          if (!name) {
-            alert(
-              'Please enter your name.'
-            );
-
-            focusCurrentInput();
-
-            return;
-          }
-
-          state.visitorIdentity =
-            {
-              ...(state.visitorIdentity ||
-                {}),
-              name,
-            };
-
-          /*
-           * Update the original welcome message
-           * in stored conversation.
-           */
-          if (
-            state.messages[0] &&
-            state.messages[0].role ===
-              'bot'
-          ) {
-            state.messages[0].text =
-              substituteName(
-                welcomeMessage
-              );
-          }
-
-          state.contactStep =
-            'email';
-
-          saveState();
-
-          /*
-           * Update the visible first message
-           * from "Hi there!" to "Hi John!".
-           */
-          updateWelcomeMessage();
-
-          showEmailInput();
-        }
-
-        function showEmailInput() {
-          state.contactStep =
-            'email';
-
-          saveState();
-
-          showContactInput(
-            'email',
-            {
-              placeholder:
-                'Your email',
-              buttonLabel:
-                'Next',
-              onSubmit:
-                handleEmailSubmit,
-            }
-          );
-        }
-
-        function handleEmailSubmit(
-          email
-        ) {
-          email =
-            String(
-              email || ''
-            ).trim();
-
-          if (!email) {
-            alert(
-              'Please enter your email.'
-            );
-
-            focusCurrentInput();
-
-            return;
-          }
-
-          const emailValid =
-            /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
-              email
-            );
-
-          if (!emailValid) {
-            alert(
-              'Please enter a valid email address.'
-            );
-
-            focusCurrentInput();
-
-            return;
-          }
-
-          state.visitorIdentity =
-            {
-              ...(state.visitorIdentity ||
-                {}),
-              email,
-            };
-
-          state.contactStep =
-            'phone';
-
-          saveState();
-
-          showPhoneInput();
-        }
-
-        function showPhoneInput() {
-          state.contactStep =
-            'phone';
-
-          saveState();
-
-          showContactInput(
-            'tel',
-            {
-              placeholder:
-                'Phone number',
-              buttonLabel:
-                'Send',
-              onSubmit:
-                handlePhoneSubmit,
-            }
-          );
-        }
-
-        async function handlePhoneSubmit(
-          phone
-        ) {
-          phone =
-            String(
-              phone || ''
-            ).trim();
-
-          const digits =
-            phone.replace(
-              /\D/g,
-              ''
-            );
-
-          if (
-            !phone ||
-            digits.length < 7
-          ) {
-            alert(
-              'Please enter a valid phone number.'
-            );
-
-            focusCurrentInput();
-
-            return;
-          }
-
-          state.visitorIdentity =
-            {
-              ...(state.visitorIdentity ||
-                {}),
-              phone,
-            };
-
-          state.contactCollectionComplete =
-            true;
-
-          state.contactCollectionActive =
-            false;
-
-          state.contactStep =
-            null;
-
-          const pending =
-            state.pendingUserMessage;
-
-          state.pendingUserMessage =
-            null;
-
-          saveState();
-
-          /*
-           * Store visitor lead.
-           */
-          await saveVisitorLead();
-
-          /*
-           * Restore the normal chat input only
-           * after contact collection is complete.
-           */
-          restoreChatInput();
-
-          /*
-           * Required confirmation message.
-           */
-          renderBotMessage(
-            'Thank you for providing your contact information.',
-            [],
-            false
-          );
-
-          state.messages.push({
-            role: 'bot',
-            text:
-              'Thank you for providing your contact information.',
-          });
-
-          saveState();
-
-          /*
-           * Continue with the original question.
-           */
-          if (pending) {
-            await continueWithUserMessage(
-              pending,
-              true
-            );
-          }
-        }
-
-        async function saveVisitorLead(
-          message
-        ) {
-          if (
-            !state.visitorIdentity
-          ) {
-            return;
-          }
-
-          try {
-            await fetch(
-              `${baseUrl}/api/leads`,
-              {
-                method: 'POST',
-
-                headers: {
-                  'Content-Type':
-                    'application/json',
-                },
-
-                body: JSON.stringify({
-                  botId,
-
-                  name:
-                    state.visitorIdentity
-                      .name,
-
-                  email:
-                    state.visitorIdentity
-                      .email,
-
-                  phone:
-                    state.visitorIdentity
-                      .phone,
-
-                  message:
-                    message ||
-                    '(Captured automatically before chat started)',
-
-                  sourceUrl:
-                    window.location.href,
-                }),
-              }
-            );
-          } catch (err) {
-            console.error(
-              '[ILF Widget] Lead submission error',
-              err
-            );
-          }
-        }
-
-        function updateWelcomeMessage() {
-          const firstRow =
-            messagesContainer.querySelector(
-              '.ilf-message-row.bot'
-            );
-
-          if (!firstRow) {
-            return;
-          }
-
-          const firstBubble =
-            firstRow.querySelector(
-              '.ilf-msg-bot'
-            );
-
-          if (!firstBubble) {
-            return;
-          }
-
-          firstBubble.innerHTML =
-            formatMessage(
-              substituteName(
-                welcomeMessage
-              )
-            );
-        }
-
-        /*
-         * ---------------------------------------------------------
-         * CONTINUE ORIGINAL QUESTION
-         * ---------------------------------------------------------
-         */
-
-        async function continueWithUserMessage(
-          text,
-          alreadyRendered
-        ) {
-          if (!text) {
-            return;
-          }
-
-          if (!alreadyRendered) {
-            renderUserMessage(
-              text
-            );
-
-            state.messages.push({
-              role: 'user',
-              text,
-            });
-          }
-
-          state.visitorMessageCount +=
-            1;
-
-          saveState();
-
-          const optionsBox =
-            document.getElementById(
-              `ilf-options-container-${botId}`
-            );
-
-          if (optionsBox) {
-            optionsBox.style.display =
-              'none';
-          }
-
-          await sendMessageToApi(
-            text
-          );
-        }
-
-        /*
-         * ---------------------------------------------------------
-         * CONTACT SUPPORT
-         * ---------------------------------------------------------
-         *
-         * Since name/email/phone are already captured,
-         * only the message field is displayed.
-         * ---------------------------------------------------------
-         */
-
-        function showContactSupportMessage() {
-          /*
-           * If visitor somehow reaches support without
-           * contact details, collect them first.
-           */
-          if (
-            !state.contactCollectionComplete ||
-            !state.visitorIdentity ||
-            !state.visitorIdentity.name ||
-            !state.visitorIdentity.email ||
-            !state.visitorIdentity.phone
-          ) {
-            /*
-             * This should normally not happen because
-             * support is only available after the
-             * first contact collection.
-             */
-            showLeadForm();
-
-            return;
-          }
-
-          showContactMessageInput();
-        }
-
-        function showContactMessageInput() {
-          clearInputArea();
-
-          const wrap =
+        function renderPreChatForm() {
+          const form =
             document.createElement(
               'div'
             );
 
-          wrap.className =
-            'ilf-input-wrap';
+          form.className =
+            'ilf-pre-chat-form';
 
-          const textarea =
-            document.createElement(
-              'textarea'
-            );
+          form.innerHTML = `
 
-          textarea.className =
-            'ilf-lead-textarea';
+            <p>
+              Before we get started, could you share a few details?
+            </p>
 
-          textarea.style.width =
-            '100%';
+            <input
+              type="text"
+              class="ilf-lead-input"
+              placeholder="Your name"
+            />
 
-          textarea.style.height =
-            '42px';
+            <input
+              type="email"
+              class="ilf-lead-input"
+              placeholder="Your email"
+            />
 
-          textarea.style.minHeight =
-            '42px';
+            <input
+              type="tel"
+              class="ilf-lead-input"
+              placeholder="Phone number"
+            />
 
-          textarea.style.resize =
-            'none';
-
-          textarea.style.padding =
-            '11px 43px 11px 13px';
-
-          textarea.placeholder =
-            'How can our support team help?';
-
-          textarea.setAttribute(
-            'aria-label',
-            'Contact support message'
-          );
-
-          const button =
-            document.createElement(
-              'button'
-            );
-
-          button.type =
-            'button';
-
-          button.className =
-            'ilf-send-btn';
-
-          button.setAttribute(
-            'aria-label',
-            'Send support message'
-          );
-
-          button.title =
-            'Send';
-
-          button.innerHTML = `
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
+            <button
+              type="button"
+              class="ilf-lead-submit"
             >
-              <path d="M22 2L11 13"></path>
-              <path d="M22 2L15 22L11 13L2 9L22 2Z"></path>
-            </svg>
+              Start chat
+            </button>
+
           `;
 
-          wrap.appendChild(
-            textarea
+          messagesContainer.appendChild(
+            form
           );
 
-          wrap.appendChild(
-            button
-          );
-
-          inputArea.appendChild(
-            wrap
-          );
-
-          inputFieldRef.value =
-            textarea;
-
-          sendBtnRef.value =
-            button;
-
-          async function submitSupportMessage() {
-            const message =
-              textarea.value.trim();
-
-            if (!message) {
-              textarea.focus();
-
-              return;
-            }
-
-            button.disabled =
-              true;
-
-            textarea.disabled =
-              true;
-
-            renderUserMessage(
-              message
+          const inputs =
+            form.querySelectorAll(
+              'input'
             );
 
-            state.messages.push({
-              role: 'user',
-              text: message,
-            });
+          const nameInput =
+            inputs[0];
 
-            saveState();
+          const emailInput =
+            inputs[1];
 
-            /*
-             * Submit using already captured
-             * visitor information.
-             */
-            try {
-              const response =
+          const phoneInput =
+            inputs[2];
+
+          const submit =
+            form.querySelector(
+              '.ilf-lead-submit'
+            );
+
+          phoneInput.addEventListener(
+            'input',
+            function (event) {
+              event.target.value =
+                formatPhoneAsTyped(
+                  event.target.value
+                );
+            }
+          );
+
+          submit.addEventListener(
+            'click',
+            async function () {
+              const name =
+                nameInput.value.trim();
+
+              const email =
+                emailInput.value.trim();
+
+              const phone =
+                phoneInput.value.trim();
+
+              if (
+                !name ||
+                !email ||
+                !phone
+              ) {
+                alert(
+                  'Please fill in your name, email, and phone.'
+                );
+
+                return;
+              }
+
+              submit.disabled =
+                true;
+
+              submit.textContent =
+                'Starting...';
+
+              state.visitorIdentity =
+                {
+                  name,
+                  email,
+                  phone,
+                };
+
+              state.messages[0].text =
+                substituteName(
+                  welcomeMessage
+                );
+
+              saveState();
+
+              try {
                 await fetch(
                   `${baseUrl}/api/leads`,
                   {
@@ -4362,116 +3447,262 @@
 
                     body: JSON.stringify({
                       botId,
-
-                      name:
-                        state.visitorIdentity
-                          .name,
-
-                      email:
-                        state.visitorIdentity
-                          .email,
-
-                      phone:
-                        state.visitorIdentity
-                          .phone,
-
-                      message,
+                      name,
+                      email,
+                      phone,
+                      message:
+                        '(Captured automatically when the visitor started a chat)',
 
                       sourceUrl:
                         window.location.href,
                     }),
                   }
                 );
+              } catch (err) {}
 
-              if (!response.ok) {
-                throw new Error(
-                  'Support message submission failed'
-                );
-              }
+              form.remove();
 
-              restoreChatInput();
-
-              renderBotMessage(
-                "Thanks! I've sent your message to our support team.",
-                [],
-                false
-              );
-
-              state.messages.push({
-                role: 'bot',
-                text:
-                  "Thanks! I've sent your message to our support team.",
-              });
-
-              saveState();
-            } catch (err) {
-              console.error(
-                '[ILF Widget] Support message error',
-                err
-              );
-
-              button.disabled =
-                false;
-
-              textarea.disabled =
-                false;
-
-              alert(
-                'Could not send your message. Please try again.'
-              );
+              renderConversationHistory();
             }
-          }
-
-          button.addEventListener(
-            'click',
-            submitSupportMessage
-          );
-
-          textarea.addEventListener(
-            'keydown',
-            function (event) {
-              if (
-                event.key ===
-                  'Enter' &&
-                !event.shiftKey
-              ) {
-                event.preventDefault();
-
-                submitSupportMessage();
-              }
-            }
-          );
-
-          setTimeout(
-            function () {
-              textarea.focus();
-            },
-            50
           );
         }
 
         /*
          * ---------------------------------------------------------
-         * OLD LEAD FORM
-         *
-         * Kept for compatibility with existing configuration,
-         * but normal Contact Support now uses only the message
-         * field after contact details are collected.
+         * LEAD FORM
          * ---------------------------------------------------------
          */
 
         function showLeadForm() {
           if (
-            state.contactCollectionComplete &&
-            state.visitorIdentity
+            state.leadPromptResolved
           ) {
-            showContactMessageInput();
-
             return;
           }
 
-          beginContactCollection(
-            ''
+          if (
+            document.getElementById(
+              `ilf-lead-form-${botId}`
+            )
+          ) {
+            return;
+          }
+
+          const form =
+            document.createElement(
+              'div'
+            );
+
+          form.id =
+            `ilf-lead-form-${botId}`;
+
+          form.className =
+            'ilf-lead-form';
+
+          form.innerHTML = `
+
+            <p>
+              ${escapeHtml(
+                leadCapturePrompt
+              )}
+            </p>
+
+            <input
+              type="text"
+              class="ilf-lead-input"
+              placeholder="Your name"
+            />
+
+            <input
+              type="email"
+              class="ilf-lead-input"
+              placeholder="Your email"
+            />
+
+            <input
+              type="tel"
+              class="ilf-lead-input"
+              placeholder="Phone number (optional)"
+            />
+
+            <textarea
+              class="ilf-lead-textarea"
+              placeholder="Anything else we should know? (optional)"
+              rows="2"
+            ></textarea>
+
+            <button
+              type="button"
+              class="ilf-lead-submit"
+            >
+              Send details
+            </button>
+
+            <button
+              type="button"
+              class="ilf-lead-cancel"
+            >
+              No thanks
+            </button>
+
+          `;
+
+          messagesContainer.appendChild(
+            form
+          );
+
+          messagesContainer.scrollTop =
+            messagesContainer.scrollHeight;
+
+          const inputs =
+            form.querySelectorAll(
+              'input'
+            );
+
+          const nameInput =
+            inputs[0];
+
+          const emailInput =
+            inputs[1];
+
+          const phoneInput =
+            inputs[2];
+
+          const textarea =
+            form.querySelector(
+              'textarea'
+            );
+
+          const submit =
+            form.querySelector(
+              '.ilf-lead-submit'
+            );
+
+          const cancel =
+            form.querySelector(
+              '.ilf-lead-cancel'
+            );
+
+          phoneInput.addEventListener(
+            'input',
+            function (event) {
+              event.target.value =
+                formatPhoneAsTyped(
+                  event.target.value
+                );
+            }
+          );
+
+          cancel.addEventListener(
+            'click',
+            function () {
+              form.remove();
+
+              state.leadPromptResolved =
+                true;
+
+              saveState();
+            }
+          );
+
+          submit.addEventListener(
+            'click',
+            async function () {
+              const name =
+                nameInput.value.trim();
+
+              const email =
+                emailInput.value.trim();
+
+              const phone =
+                phoneInput.value.trim();
+
+              const message =
+                textarea.value.trim();
+
+              if (
+                !name ||
+                !email
+              ) {
+                alert(
+                  'Please enter your name and email.'
+                );
+
+                return;
+              }
+
+              submit.disabled =
+                true;
+
+              submit.textContent =
+                'Sending...';
+
+              try {
+                const response =
+                  await fetch(
+                    `${baseUrl}/api/leads`,
+                    {
+                      method: 'POST',
+
+                      headers: {
+                        'Content-Type':
+                          'application/json',
+                      },
+
+                      body: JSON.stringify({
+                        botId,
+
+                        name,
+
+                        email,
+
+                        phone:
+                          phone ||
+                          undefined,
+
+                        message:
+                          message ||
+                          undefined,
+
+                        sourceUrl:
+                          window.location.href,
+                      }),
+                    }
+                  );
+
+                if (!response.ok) {
+                  throw new Error(
+                    'Lead submission failed'
+                  );
+                }
+
+                state.leadPromptResolved =
+                  true;
+
+                saveState();
+
+                form.innerHTML = `
+                  <p>
+                    Thanks, ${escapeHtml(
+                      name
+                    )}! We'll be in touch soon.
+                  </p>
+                `;
+              } catch (err) {
+                alert(
+                  'Could not submit. Please try again.'
+                );
+
+                submit.disabled =
+                  false;
+
+                submit.textContent =
+                  'Send details';
+              }
+
+              messagesContainer.scrollTop =
+                messagesContainer.scrollHeight;
+            }
           );
         }
 
@@ -4517,9 +3748,7 @@
           `;
         }
 
-        function openVideoModal(
-          card
-        ) {
+        function openVideoModal(card) {
           const backdrop =
             document.createElement(
               'div'
@@ -4627,9 +3856,7 @@
           );
         }
 
-        function buildCardEl(
-          card
-        ) {
+        function buildCardEl(card) {
           const element =
             document.createElement(
               card.type === 'video'
@@ -4770,9 +3997,7 @@
           return element;
         }
 
-        function renderCards(
-          cards
-        ) {
+        function renderCards(cards) {
           if (
             !cards ||
             !cards.length
@@ -4881,9 +4106,7 @@
                     '\n' +
                     message.cards
                       .map(
-                        function (
-                          card
-                        ) {
+                        function (card) {
                           return (
                             `  • ${card.title}: ${card.url}`
                           );
@@ -4959,9 +4182,8 @@
         }
 
         function endChat() {
-          if (state.ended) {
+          if (state.ended)
             return;
-          }
 
           if (
             !confirm(
@@ -4984,21 +4206,11 @@
 
           saveState();
 
-          const currentInput =
-            getInputField();
+          inputField.disabled =
+            true;
 
-          const currentSend =
-            getSendButton();
-
-          if (currentInput) {
-            currentInput.disabled =
-              true;
-          }
-
-          if (currentSend) {
-            currentSend.disabled =
-              true;
-          }
+          sendBtn.disabled =
+            true;
 
           menuEndBtn.disabled =
             true;
@@ -5023,7 +4235,9 @@
             {
               role: 'bot',
               text:
-                welcomeMessage,
+                substituteName(
+                  welcomeMessage
+                ),
               cards: [],
             },
           ];
@@ -5043,25 +4257,8 @@
           state.testingPromptAnswered =
             false;
 
-          state.pendingUserMessage =
-            null;
-
-          state.contactCollectionComplete =
-            false;
-
-          state.contactCollectionActive =
-            false;
-
-          state.contactStep =
-            null;
-
-          state.visitorIdentity =
-            null;
-
           messagesContainer.innerHTML =
             '';
-
-          restoreChatInput();
 
           renderBotMessage(
             state.messages[0].text,
@@ -5072,10 +4269,10 @@
 
           renderQuickOptions();
 
-          getInputField().disabled =
+          inputField.disabled =
             false;
 
-          getSendButton().disabled =
+          sendBtn.disabled =
             false;
 
           menuEndBtn.disabled =
@@ -5115,20 +4312,7 @@
               'open'
             );
 
-            /*
-             * If visitor already provided information,
-             * ONLY show the support message field.
-             */
-            if (
-              state.contactCollectionComplete &&
-              state.visitorIdentity
-            ) {
-              showContactMessageInput();
-            } else {
-              beginContactCollection(
-                ''
-              );
-            }
+            showLeadForm();
           }
         );
 
@@ -5155,13 +4339,11 @@
         const TESTING_RE =
           /^(test|testing)([\s.!]+(test|testing))*[\s.!]*$/i;
 
-        function isContactTrigger(
-          text
-        ) {
-          return (
-            !!text &&
-            CONTACT_RE.test(text)
-          );
+        function isContactTrigger(text) {
+          return !!text &&
+            CONTACT_RE.test(
+              text
+            );
         }
 
         /*
@@ -5173,12 +4355,8 @@
         async function sendMessage(
           presetText
         ) {
-          if (state.ended) {
+          if (state.ended)
             return;
-          }
-
-          const activeInput =
-            getInputField();
 
           const text =
             presetText !==
@@ -5186,22 +4364,13 @@
               ? String(
                   presetText
                 ).trim()
-              : activeInput
-              ? activeInput.value.trim()
-              : '';
+              : inputField.value.trim();
 
-          if (!text) {
+          if (!text)
             return;
-          }
 
-          /*
-           * Contact support after information
-           * has already been captured.
-           */
           if (
-            isContactTrigger(
-              text
-            )
+            isContactTrigger(text)
           ) {
             renderUserMessage(
               text
@@ -5218,67 +4387,50 @@
               presetText ===
               undefined
             ) {
-              activeInput.value =
+              inputField.value =
                 '';
             }
 
-            if (
-              state.contactCollectionComplete &&
-              state.visitorIdentity
-            ) {
-              showContactMessageInput();
-            } else {
-              beginContactCollection(
-                ''
-              );
-            }
+            showLeadForm();
 
             return;
           }
 
-          /*
-           * If contact information is not collected,
-           * the user's question waits until the contact
-           * sequence has completed.
-           */
-          if (
-            !state.contactCollectionComplete
-          ) {
-            beginContactCollection(
-              text
-            );
-
-            if (
-              presetText ===
-              undefined
-            ) {
-              /*
-               * The question is rendered by
-               * beginContactCollection().
-               */
-              activeInput.value =
-                '';
-            }
-
-            return;
-          }
-
-          /*
-           * Existing visitor:
-           * send directly to AI.
-           */
-          await continueWithUserMessage(
+          renderUserMessage(
             text
           );
 
+          state.messages.push({
+            role: 'user',
+            text,
+          });
+
+          state.visitorMessageCount +=
+            1;
+
+          saveState();
+
           if (
             presetText ===
-            undefined &&
-            getInputField()
+            undefined
           ) {
-            getInputField().value =
+            inputField.value =
               '';
           }
+
+          const optionsBox =
+            document.getElementById(
+              `ilf-options-container-${botId}`
+            );
+
+          if (optionsBox) {
+            optionsBox.style.display =
+              'none';
+          }
+
+          await sendMessageToApi(
+            text
+          );
         }
 
         /*
@@ -5308,9 +4460,7 @@
                 .slice(0, -1)
                 .slice(-8)
                 .map(
-                  function (
-                    message
-                  ) {
+                  function (message) {
                     return {
                       role:
                         message.role ===
@@ -5338,8 +4488,7 @@
                   body: JSON.stringify({
                     botId,
 
-                    message:
-                      text,
+                    message: text,
 
                     history,
 
@@ -5417,8 +4566,7 @@
 
           state.messages.push({
             role: 'bot',
-            text:
-              replyText,
+            text: replyText,
             options:
               replyOptions,
             cards:
@@ -5427,26 +4575,14 @@
 
           saveState();
 
-          /*
-           * Existing lead-capture configuration can
-           * still trigger a support/contact prompt,
-           * but once contact information exists it
-           * will only display the message field.
-           */
           if (
             leadCaptureEnabled &&
             leadCaptureTriggerCount >
               0 &&
             state.visitorMessageCount >=
-              leadCaptureTriggerCount &&
-            state.contactCollectionComplete
+              leadCaptureTriggerCount
           ) {
-            /*
-             * Do not automatically interrupt the
-             * conversation with another contact form.
-             *
-             * Contact details were already collected.
-             */
+            showLeadForm();
           }
         }
 
@@ -5456,10 +4592,26 @@
          * ---------------------------------------------------------
          */
 
-        /*
-         * The original send/input listeners are attached
-         * to dynamically recreated elements by restoreChatInput().
-         */
+        sendBtn.addEventListener(
+          'click',
+          function () {
+            sendMessage();
+          }
+        );
+
+        inputField.addEventListener(
+          'keydown',
+          function (event) {
+            if (
+              event.key ===
+              'Enter'
+            ) {
+              event.preventDefault();
+
+              sendMessage();
+            }
+          }
+        );
 
         /*
          * ---------------------------------------------------------
@@ -5467,86 +4619,38 @@
          * ---------------------------------------------------------
          */
 
-        /*
-         * New behavior:
-         *
-         * preChatFormEnabled no longer forces the old
-         * three-field form at the beginning.
-         *
-         * The visitor first sees the welcome message,
-         * then can type/select a question, and only then
-         * contact information is requested.
-         */
+        const needsPreChat =
+          preChatFormEnabled &&
+          !state.visitorIdentity;
 
-        if (
-          !state.messages[0] ||
-          !state.messages[0].text
-        ) {
-          state.messages = [
-            {
-              role: 'bot',
-              text:
-                welcomeMessage,
-              cards: [],
-            },
-          ];
-        }
-
-        /*
-         * If contact collection was interrupted by
-         * reload/session restoration, continue it.
-         */
-        if (
-          state.contactCollectionActive &&
-          !state.contactCollectionComplete
-        ) {
-          renderConversationHistory();
-
-          if (
-            state.contactStep ===
-            'email'
-          ) {
-            showEmailInput();
-          } else if (
-            state.contactStep ===
-            'phone'
-          ) {
-            showPhoneInput();
-          } else {
-            showNameInput();
-          }
+        if (needsPreChat) {
+          renderPreChatForm();
         } else {
-          renderConversationHistory();
-        }
+          if (
+            !state.messages[0] ||
+            !state.messages[0].text
+          ) {
+            state.messages = [
+              {
+                role: 'bot',
+                text:
+                  substituteName(
+                    welcomeMessage
+                  ),
+                cards: [],
+              },
+            ];
+          }
 
-        /*
-         * If visitor already has contact information,
-         * restore normal chat input.
-         */
-        if (
-          state.contactCollectionComplete &&
-          state.visitorIdentity &&
-          !state.ended
-        ) {
-          restoreChatInput();
+          renderConversationHistory();
         }
 
         if (state.ended) {
-          const currentInput =
-            getInputField();
+          inputField.disabled =
+            true;
 
-          const currentSend =
-            getSendButton();
-
-          if (currentInput) {
-            currentInput.disabled =
-              true;
-          }
-
-          if (currentSend) {
-            currentSend.disabled =
-              true;
-          }
+          sendBtn.disabled =
+            true;
 
           menuEndBtn.disabled =
             true;
@@ -5562,10 +4666,7 @@
          */
 
         console.log(
-          `[ILF Widget] ${
-            config.botName ||
-            'Chat Assistant'
-          } loaded successfully.`
+          `[ILF Widget] ${config.botName || 'Chat Assistant'} loaded successfully.`
         );
       })
       .catch(function (error) {
