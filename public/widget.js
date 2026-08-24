@@ -76,8 +76,9 @@
 
         const position = config.position || 'bottom-right';
 
-        const initialGreeting =
-          "Hi {name}! You're speaking with our AI Agent. I can help with most questions right away, but if I can't resolve it, I'll make sure to connect you to our support team.";
+        const welcomeMessage =
+          config.welcomeMessage ||
+          'Hello! How can I help you today?';
 
         const quickOptions = Array.isArray(config.quickOptions)
           ? config.quickOptions
@@ -1043,13 +1044,6 @@
               opacity .18s ease;
           }
 
-          .ilf-send-btn.ilf-btn-text-mode {
-            width: auto;
-            padding: 0 12px;
-            font-weight: 600;
-            font-size: 12px;
-          }
-
           .ilf-send-btn:hover {
             transform:
               translateY(-1px)
@@ -1698,6 +1692,9 @@
            * =====================================================
            * EXPANDED MODE
            * =====================================================
+           *
+           * IMPORTANT:
+           * Not extremely wide.
            */
 
           .ilf-widget-wrapper.ilf-expanded
@@ -2202,7 +2199,7 @@
               : [
                   {
                     role: 'bot',
-                    text: initialGreeting,
+                    text: welcomeMessage,
                     cards: [],
                   },
                 ],
@@ -2252,10 +2249,6 @@
             restored
               ? !!restored.testingPromptAnswered
               : false,
-
-          step: restored ? restored.step || 'idle' : 'idle',
-          pendingQuery: restored ? restored.pendingQuery || '' : '',
-          tempLead: restored ? restored.tempLead || {} : {},
         };
 
         function saveState() {
@@ -2289,15 +2282,6 @@
 
                 testingPromptAnswered:
                   state.testingPromptAnswered,
-
-                step:
-                  state.step,
-
-                pendingQuery:
-                  state.pendingQuery,
-
-                tempLead:
-                  state.tempLead,
 
                 lastActivity:
                   Date.now(),
@@ -2972,7 +2956,18 @@
                         option
                       )
                     ) {
-                      handleContactSupportTrigger(option);
+                      renderUserMessage(
+                        option
+                      );
+
+                      state.messages.push({
+                        role: 'user',
+                        text: option,
+                      });
+
+                      saveState();
+
+                      showLeadForm();
                     } else {
                       sendMessage(
                         option
@@ -3074,55 +3069,6 @@
 
         /*
          * ---------------------------------------------------------
-         * DYNAMIC INPUT STATE CONTROLLER
-         * ---------------------------------------------------------
-         */
-
-        function updateInputFieldUI() {
-          if (state.step === 'ask_name') {
-            inputField.placeholder = "Enter your name...";
-            inputField.type = "text";
-            sendBtn.innerHTML = "Next";
-            sendBtn.classList.add('ilf-btn-text-mode');
-          } else if (state.step === 'ask_email') {
-            inputField.placeholder = "Enter your email...";
-            inputField.type = "email";
-            sendBtn.innerHTML = "Next";
-            sendBtn.classList.add('ilf-btn-text-mode');
-          } else if (state.step === 'ask_phone') {
-            inputField.placeholder = "Enter your phone number...";
-            inputField.type = "tel";
-            sendBtn.innerHTML = "Send";
-            sendBtn.classList.add('ilf-btn-text-mode');
-          } else if (state.step === 'contact_msg') {
-            inputField.placeholder = "Describe your issue / message...";
-            inputField.type = "text";
-            sendBtn.innerHTML = "Send";
-            sendBtn.classList.add('ilf-btn-text-mode');
-          } else {
-            inputField.placeholder = "Ask me anything...";
-            inputField.type = "text";
-            sendBtn.classList.remove('ilf-btn-text-mode');
-            sendBtn.innerHTML = `
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M22 2L11 13"></path>
-                <path d="M22 2L15 22L11 13L2 9L22 2Z"></path>
-              </svg>
-            `;
-          }
-        }
-
-        /*
-         * ---------------------------------------------------------
          * QUICK OPTIONS
          * ---------------------------------------------------------
          */
@@ -3185,7 +3131,82 @@
                   box.style.display =
                     'none';
 
-                  handleUserSelectionOrText(option.label, option.answer);
+                  const label =
+                    option.label;
+
+                  const answer =
+                    option.answer;
+
+                  renderUserMessage(
+                    label
+                  );
+
+                  state.messages.push({
+                    role: 'user',
+                    text: label,
+                  });
+
+                  saveState();
+
+                  if (
+                    isContactTrigger(
+                      label
+                    ) ||
+                    isContactTrigger(
+                      answer
+                    )
+                  ) {
+                    showLeadForm();
+                  } else if (
+                    answer === 'custom'
+                  ) {
+                    inputField.focus();
+
+                    setTimeout(
+                      function () {
+                        const followUp =
+                          'How can I help you today? Please type your request below.';
+
+                        renderBotMessage(
+                          followUp,
+                          [],
+                          false
+                        );
+
+                        state.messages.push({
+                          role: 'bot',
+                          text: followUp,
+                        });
+
+                        saveState();
+
+                        messagesContainer.scrollTop =
+                          messagesContainer.scrollHeight;
+                      },
+                      250
+                    );
+                  } else {
+                    setTimeout(
+                      function () {
+                        renderBotMessage(
+                          answer,
+                          [],
+                          false
+                        );
+
+                        state.messages.push({
+                          role: 'bot',
+                          text: answer,
+                        });
+
+                        saveState();
+
+                        messagesContainer.scrollTop =
+                          messagesContainer.scrollHeight;
+                      },
+                      250
+                    );
+                  }
                 }
               );
 
@@ -3236,8 +3257,7 @@
 
           if (
             !restored &&
-            quickOptions.length &&
-            state.step === 'idle'
+            quickOptions.length
           ) {
             renderQuickOptions();
           }
@@ -3246,15 +3266,13 @@
             renderEndedBlock();
           }
 
-          updateInputFieldUI();
-
           messagesContainer.scrollTop =
             messagesContainer.scrollHeight;
         }
 
         /*
          * ---------------------------------------------------------
-         * PRE CHAT / LEAD WORKFLOW (STEP-BY-STEP)
+         * PRE CHAT
          * ---------------------------------------------------------
          */
 
@@ -3297,69 +3315,395 @@
           )}-${digits.slice(6, 10)}`;
         }
 
-        function handleUserSelectionOrText(label, answer) {
-          renderUserMessage(label);
-          state.messages.push({
-            role: 'user',
-            text: label,
-          });
+        function renderPreChatForm() {
+          const form =
+            document.createElement(
+              'div'
+            );
 
-          if (isContactTrigger(label) || isContactTrigger(answer)) {
-            handleContactSupportTrigger(label);
+          form.className =
+            'ilf-pre-chat-form';
+
+          form.innerHTML = `
+
+            <p>
+              Before we get started, could you share a few details?
+            </p>
+
+            <input
+              type="text"
+              class="ilf-lead-input"
+              placeholder="Your name"
+            />
+
+            <input
+              type="email"
+              class="ilf-lead-input"
+              placeholder="Your email"
+            />
+
+            <input
+              type="tel"
+              class="ilf-lead-input"
+              placeholder="Phone number"
+            />
+
+            <button
+              type="button"
+              class="ilf-lead-submit"
+            >
+              Start chat
+            </button>
+
+          `;
+
+          messagesContainer.appendChild(
+            form
+          );
+
+          const inputs =
+            form.querySelectorAll(
+              'input'
+            );
+
+          const nameInput =
+            inputs[0];
+
+          const emailInput =
+            inputs[1];
+
+          const phoneInput =
+            inputs[2];
+
+          const submit =
+            form.querySelector(
+              '.ilf-lead-submit'
+            );
+
+          phoneInput.addEventListener(
+            'input',
+            function (event) {
+              event.target.value =
+                formatPhoneAsTyped(
+                  event.target.value
+                );
+            }
+          );
+
+          submit.addEventListener(
+            'click',
+            async function () {
+              const name =
+                nameInput.value.trim();
+
+              const email =
+                emailInput.value.trim();
+
+              const phone =
+                phoneInput.value.trim();
+
+              if (
+                !name ||
+                !email ||
+                !phone
+              ) {
+                alert(
+                  'Please fill in your name, email, and phone.'
+                );
+
+                return;
+              }
+
+              submit.disabled =
+                true;
+
+              submit.textContent =
+                'Starting...';
+
+              state.visitorIdentity =
+                {
+                  name,
+                  email,
+                  phone,
+                };
+
+              state.messages[0].text =
+                substituteName(
+                  welcomeMessage
+                );
+
+              saveState();
+
+              try {
+                await fetch(
+                  `${baseUrl}/api/leads`,
+                  {
+                    method: 'POST',
+
+                    headers: {
+                      'Content-Type':
+                        'application/json',
+                    },
+
+                    body: JSON.stringify({
+                      botId,
+                      name,
+                      email,
+                      phone,
+                      message:
+                        '(Captured automatically when the visitor started a chat)',
+
+                      sourceUrl:
+                        window.location.href,
+                    }),
+                  }
+                );
+              } catch (err) {}
+
+              form.remove();
+
+              renderConversationHistory();
+            }
+          );
+        }
+
+        /*
+         * ---------------------------------------------------------
+         * LEAD FORM
+         * ---------------------------------------------------------
+         */
+
+        function showLeadForm() {
+          if (
+            state.leadPromptResolved
+          ) {
             return;
           }
 
-          state.pendingQuery = answer === 'custom' ? '' : (answer || label);
-          state.tempLead = {};
+          if (
+            document.getElementById(
+              `ilf-lead-form-${botId}`
+            )
+          ) {
+            return;
+          }
 
-          if (!state.visitorIdentity) {
-            startContactInfoCollection();
-          } else {
-            if (answer === 'custom') {
-              inputField.focus();
-              setTimeout(function () {
-                const followUp = 'How can I help you today? Please type your request below.';
-                renderBotMessage(followUp, [], false);
-                state.messages.push({ role: 'bot', text: followUp });
-                saveState();
-              }, 250);
-            } else {
-              sendMessageToApi(state.pendingQuery);
+          const form =
+            document.createElement(
+              'div'
+            );
+
+          form.id =
+            `ilf-lead-form-${botId}`;
+
+          form.className =
+            'ilf-lead-form';
+
+          form.innerHTML = `
+
+            <p>
+              ${escapeHtml(
+                leadCapturePrompt
+              )}
+            </p>
+
+            <input
+              type="text"
+              class="ilf-lead-input"
+              placeholder="Your name"
+            />
+
+            <input
+              type="email"
+              class="ilf-lead-input"
+              placeholder="Your email"
+            />
+
+            <input
+              type="tel"
+              class="ilf-lead-input"
+              placeholder="Phone number (optional)"
+            />
+
+            <textarea
+              class="ilf-lead-textarea"
+              placeholder="Anything else we should know? (optional)"
+              rows="2"
+            ></textarea>
+
+            <button
+              type="button"
+              class="ilf-lead-submit"
+            >
+              Send details
+            </button>
+
+            <button
+              type="button"
+              class="ilf-lead-cancel"
+            >
+              No thanks
+            </button>
+
+          `;
+
+          messagesContainer.appendChild(
+            form
+          );
+
+          messagesContainer.scrollTop =
+            messagesContainer.scrollHeight;
+
+          const inputs =
+            form.querySelectorAll(
+              'input'
+            );
+
+          const nameInput =
+            inputs[0];
+
+          const emailInput =
+            inputs[1];
+
+          const phoneInput =
+            inputs[2];
+
+          const textarea =
+            form.querySelector(
+              'textarea'
+            );
+
+          const submit =
+            form.querySelector(
+              '.ilf-lead-submit'
+            );
+
+          const cancel =
+            form.querySelector(
+              '.ilf-lead-cancel'
+            );
+
+          phoneInput.addEventListener(
+            'input',
+            function (event) {
+              event.target.value =
+                formatPhoneAsTyped(
+                  event.target.value
+                );
             }
-          }
-        }
+          );
 
-        function startContactInfoCollection() {
-          const prompt = "In case we get disconnected, please provide your information first. What is your name?";
-          renderBotMessage(prompt, [], false);
-          state.messages.push({ role: 'bot', text: prompt });
-          state.step = 'ask_name';
-          saveState();
-          updateInputFieldUI();
-          inputField.focus();
-        }
+          cancel.addEventListener(
+            'click',
+            function () {
+              form.remove();
 
-        function handleContactSupportTrigger(userText) {
-          if (!state.visitorIdentity) {
-            state.pendingQuery = userText || 'Contact Support';
-            startContactInfoCollection();
-          } else {
-            const prompt = "Please state your query or message for our support team:";
-            renderBotMessage(prompt, [], false);
-            state.messages.push({ role: 'bot', text: prompt });
-            state.step = 'contact_msg';
-            saveState();
-            updateInputFieldUI();
-            inputField.focus();
-          }
-        }
+              state.leadPromptResolved =
+                true;
 
-        function showLeadForm() {
-          if (state.visitorIdentity) {
-            handleContactSupportTrigger('Contact Support');
-          } else {
-            startContactInfoCollection();
-          }
+              saveState();
+            }
+          );
+
+          submit.addEventListener(
+            'click',
+            async function () {
+              const name =
+                nameInput.value.trim();
+
+              const email =
+                emailInput.value.trim();
+
+              const phone =
+                phoneInput.value.trim();
+
+              const message =
+                textarea.value.trim();
+
+              if (
+                !name ||
+                !email
+              ) {
+                alert(
+                  'Please enter your name and email.'
+                );
+
+                return;
+              }
+
+              submit.disabled =
+                true;
+
+              submit.textContent =
+                'Sending...';
+
+              try {
+                const response =
+                  await fetch(
+                    `${baseUrl}/api/leads`,
+                    {
+                      method: 'POST',
+
+                      headers: {
+                        'Content-Type':
+                          'application/json',
+                      },
+
+                      body: JSON.stringify({
+                        botId,
+
+                        name,
+
+                        email,
+
+                        phone:
+                          phone ||
+                          undefined,
+
+                        message:
+                          message ||
+                          undefined,
+
+                        sourceUrl:
+                          window.location.href,
+                      }),
+                    }
+                  );
+
+                if (!response.ok) {
+                  throw new Error(
+                    'Lead submission failed'
+                  );
+                }
+
+                state.leadPromptResolved =
+                  true;
+
+                saveState();
+
+                form.innerHTML = `
+                  <p>
+                    Thanks, ${escapeHtml(
+                      name
+                    )}! We'll be in touch soon.
+                  </p>
+                `;
+              } catch (err) {
+                alert(
+                  'Could not submit. Please try again.'
+                );
+
+                submit.disabled =
+                  false;
+
+                submit.textContent =
+                  'Send details';
+              }
+
+              messagesContainer.scrollTop =
+                messagesContainer.scrollHeight;
+            }
+          );
         }
 
         /*
@@ -3892,7 +4236,7 @@
               role: 'bot',
               text:
                 substituteName(
-                  initialGreeting
+                  welcomeMessage
                 ),
               cards: [],
             },
@@ -3912,11 +4256,6 @@
 
           state.testingPromptAnswered =
             false;
-
-          state.step = 'idle';
-          state.pendingQuery = '';
-          state.tempLead = {};
-          state.visitorIdentity = null;
 
           messagesContainer.innerHTML =
             '';
@@ -3942,7 +4281,6 @@
           menuTicketBtn.disabled =
             false;
 
-          updateInputFieldUI();
           saveState();
         }
 
@@ -3974,7 +4312,7 @@
               'open'
             );
 
-            handleContactSupportTrigger('Contact Support');
+            showLeadForm();
           }
         );
 
@@ -4010,7 +4348,7 @@
 
         /*
          * ---------------------------------------------------------
-         * SEND MESSAGE AND STEP PIPELINE
+         * SEND MESSAGE
          * ---------------------------------------------------------
          */
 
@@ -4028,168 +4366,57 @@
                 ).trim()
               : inputField.value.trim();
 
-          if (!text && state.step === 'idle')
+          if (!text)
             return;
 
-          inputField.value = '';
+          if (
+            isContactTrigger(text)
+          ) {
+            renderUserMessage(
+              text
+            );
 
-          // 1. COLLECT NAME STEP
-          if (state.step === 'ask_name') {
-            if (!text) {
-              alert('Please provide your name.');
-              return;
-            }
-            state.tempLead.name = text;
-            renderUserMessage(text);
-            state.messages.push({ role: 'user', text });
+            state.messages.push({
+              role: 'user',
+              text,
+            });
 
-            const emailPrompt = "Please enter your email address:";
-            renderBotMessage(emailPrompt, [], false);
-            state.messages.push({ role: 'bot', text: emailPrompt });
-
-            state.step = 'ask_email';
             saveState();
-            updateInputFieldUI();
-            inputField.focus();
-            return;
-          }
 
-          // 2. COLLECT EMAIL STEP
-          if (state.step === 'ask_email') {
-            if (!text || !text.includes('@')) {
-              alert('Please enter a valid email address.');
-              return;
-            }
-            state.tempLead.email = text;
-            renderUserMessage(text);
-            state.messages.push({ role: 'user', text });
-
-            const phonePrompt = "Please enter your phone number:";
-            renderBotMessage(phonePrompt, [], false);
-            state.messages.push({ role: 'bot', text: phonePrompt });
-
-            state.step = 'ask_phone';
-            saveState();
-            updateInputFieldUI();
-            inputField.focus();
-            return;
-          }
-
-          // 3. COLLECT PHONE STEP & COMPLETE CONTACT INFO
-          if (state.step === 'ask_phone') {
-            if (!text) {
-              alert('Please enter your phone number.');
-              return;
-            }
-            state.tempLead.phone = formatPhoneAsTyped(text);
-            renderUserMessage(state.tempLead.phone);
-            state.messages.push({ role: 'user', text: state.tempLead.phone });
-
-            state.visitorIdentity = {
-              name: state.tempLead.name,
-              email: state.tempLead.email,
-              phone: state.tempLead.phone
-            };
-
-            // Post captured lead
-            try {
-              await fetch(`${baseUrl}/api/leads`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  botId,
-                  name: state.visitorIdentity.name,
-                  email: state.visitorIdentity.email,
-                  phone: state.visitorIdentity.phone,
-                  message: '(Captured during onboarding step)',
-                  sourceUrl: window.location.href,
-                }),
-              });
-            } catch (err) {}
-
-            const thankMsg = "Thank you for providing your contact information.";
-            renderBotMessage(thankMsg, [], false);
-            state.messages.push({ role: 'bot', text: thankMsg });
-
-            const pending = state.pendingQuery;
-            state.step = 'idle';
-            state.pendingQuery = '';
-            state.tempLead = {};
-            saveState();
-            updateInputFieldUI();
-
-            if (pending && pending !== 'custom') {
-              if (isContactTrigger(pending)) {
-                handleContactSupportTrigger(pending);
-              } else {
-                await sendMessageToApi(pending);
-              }
-            } else {
-              inputField.focus();
-            }
-            return;
-          }
-
-          // 4. CONTACT MESSAGE ONLY STEP
-          if (state.step === 'contact_msg') {
-            if (!text) {
-              alert('Please state your support message.');
-              return;
-            }
-            renderUserMessage(text);
-            state.messages.push({ role: 'user', text });
-
-            try {
-              await fetch(`${baseUrl}/api/leads`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  botId,
-                  name: state.visitorIdentity ? state.visitorIdentity.name : 'Visitor',
-                  email: state.visitorIdentity ? state.visitorIdentity.email : '',
-                  phone: state.visitorIdentity ? state.visitorIdentity.phone : undefined,
-                  message: text,
-                  sourceUrl: window.location.href,
-                }),
-              });
-
-              const ackMsg = "Thank you! Your support message has been sent to our team.";
-              renderBotMessage(ackMsg, [], false);
-              state.messages.push({ role: 'bot', text: ackMsg });
-            } catch (err) {
-              alert('Failed to submit message. Please try again.');
+            if (
+              presetText ===
+              undefined
+            ) {
+              inputField.value =
+                '';
             }
 
-            state.step = 'idle';
-            saveState();
-            updateInputFieldUI();
+            showLeadForm();
+
             return;
           }
 
-          // 5. STANDARD IDLE CHAT FLOW
-          if (!state.visitorIdentity && state.step === 'idle') {
-            state.pendingQuery = text;
-            renderUserMessage(text);
-            state.messages.push({ role: 'user', text });
-            startContactInfoCollection();
-            return;
-          }
+          renderUserMessage(
+            text
+          );
 
-          if (isContactTrigger(text)) {
-            renderUserMessage(text);
-            state.messages.push({ role: 'user', text });
-            handleContactSupportTrigger(text);
-            return;
-          }
-
-          renderUserMessage(text);
           state.messages.push({
             role: 'user',
             text,
           });
 
-          state.visitorMessageCount += 1;
+          state.visitorMessageCount +=
+            1;
+
           saveState();
+
+          if (
+            presetText ===
+            undefined
+          ) {
+            inputField.value =
+              '';
+          }
 
           const optionsBox =
             document.getElementById(
@@ -4197,10 +4424,13 @@
             );
 
           if (optionsBox) {
-            optionsBox.style.display = 'none';
+            optionsBox.style.display =
+              'none';
           }
 
-          await sendMessageToApi(text);
+          await sendMessageToApi(
+            text
+          );
         }
 
         /*
@@ -4344,6 +4574,16 @@
           });
 
           saveState();
+
+          if (
+            leadCaptureEnabled &&
+            leadCaptureTriggerCount >
+              0 &&
+            state.visitorMessageCount >=
+              leadCaptureTriggerCount
+          ) {
+            showLeadForm();
+          }
         }
 
         /*
@@ -4379,23 +4619,31 @@
          * ---------------------------------------------------------
          */
 
-        if (
-          !state.messages[0] ||
-          !state.messages[0].text
-        ) {
-          state.messages = [
-            {
-              role: 'bot',
-              text:
-                substituteName(
-                  initialGreeting
-                ),
-              cards: [],
-            },
-          ];
-        }
+        const needsPreChat =
+          preChatFormEnabled &&
+          !state.visitorIdentity;
 
-        renderConversationHistory();
+        if (needsPreChat) {
+          renderPreChatForm();
+        } else {
+          if (
+            !state.messages[0] ||
+            !state.messages[0].text
+          ) {
+            state.messages = [
+              {
+                role: 'bot',
+                text:
+                  substituteName(
+                    welcomeMessage
+                  ),
+                cards: [],
+              },
+            ];
+          }
+
+          renderConversationHistory();
+        }
 
         if (state.ended) {
           inputField.disabled =
