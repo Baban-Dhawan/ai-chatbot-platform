@@ -1039,7 +1039,7 @@
           .ilf-send-btn {
             position: absolute;
 
-            right: 0;
+            right: 4px;
 
             width: 34px;
             height: 34px;
