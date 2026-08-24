@@ -1,3 +1,4 @@
+```javascript
 (function () {
   'use strict';
 
@@ -57,7 +58,6 @@
         const themeColor = config.themeColor || '#8B5CF6';
         const textColor = config.textColor || '#172033';
         const bgColor = config.bgColor || '#FFFFFF';
-
         const position = config.position || 'bottom-right';
 
         const welcomeMessage =
@@ -105,7 +105,7 @@
 
         /*
          * ---------------------------------------------------------
-         * EXISTING DESIGN
+         * STYLES
          * ---------------------------------------------------------
          */
 
@@ -192,6 +192,35 @@
 
           .ilf-widget-wrapper.ilf-top .ilf-chat-window {
             transform-origin: top right;
+          }
+
+          /*
+           * CONTACT FORM ACTIVE STATE
+           *
+           * When name/email/phone/message field is open,
+           * the conversation body becomes inactive.
+           */
+
+          .ilf-chat-window.ilf-contact-active .ilf-messages {
+            pointer-events: none !important;
+            user-select: none !important;
+            -webkit-user-select: none !important;
+            cursor: default !important;
+            opacity: .72;
+          }
+
+          .ilf-chat-window.ilf-contact-active .ilf-messages * {
+            pointer-events: none !important;
+            user-select: none !important;
+            -webkit-user-select: none !important;
+          }
+
+          .ilf-chat-window.ilf-contact-active .ilf-messages::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: rgba(248,250,252,.08);
+            pointer-events: none;
           }
 
           .ilf-chat-header {
@@ -500,6 +529,7 @@
             font-size: 13px;
             line-height: 1.45;
             word-break: break-word;
+            white-space: pre-wrap;
             animation:
               ilf-message-in .28s cubic-bezier(.22,1,.36,1);
           }
@@ -801,33 +831,67 @@
           }
 
           /*
-           * ---------------------------------------------------------
-           * NEW CONTACT INPUTS
-           * ---------------------------------------------------------
-           *
-           * These are intentionally separate from the normal
-           * Ask me anything input.
+           * CONTACT INPUT
            */
 
           .ilf-contact-input-area {
             position: relative;
-            padding: 12px;
+            padding: 11px 12px 12px;
             border-top: 1px solid rgba(15,23,42,.06);
-            background: rgba(255,255,255,.96);
+            background: rgba(255,255,255,.98);
             border-radius: 0 0 24px 24px;
-            z-index: 30;
+            z-index: 40;
             animation:
               ilf-contact-panel-in
               .28s
               cubic-bezier(.22,1,.36,1);
           }
 
+          .ilf-contact-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 7px;
+          }
+
           .ilf-contact-label {
             display: block;
-            margin: 0 0 7px 2px;
+            margin: 0 0 0 2px;
             color: ${textColor};
             font-size: 11px;
             font-weight: 700;
+          }
+
+          .ilf-contact-close {
+            flex-shrink: 0;
+            width: 26px;
+            height: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            background: #f8fafc;
+            color: #64748b;
+            font-size: 17px;
+            line-height: 1;
+            cursor: pointer;
+            transition:
+              background .18s ease,
+              color .18s ease,
+              transform .18s ease;
+          }
+
+          .ilf-contact-close:hover {
+            background: #fee2e2;
+            color: #dc2626;
+            transform: scale(1.04);
+          }
+
+          .ilf-contact-close:active {
+            transform: scale(.94);
           }
 
           .ilf-contact-field-wrap {
@@ -927,13 +991,6 @@
             cursor: not-allowed;
           }
 
-          .ilf-contact-panel {
-            animation:
-              ilf-contact-field-in
-              .3s
-              cubic-bezier(.22,1,.36,1);
-          }
-
           .ilf-contact-panel textarea {
             min-height: 92px;
           }
@@ -948,37 +1005,9 @@
             min-height: 44px;
           }
 
-          @keyframes ilf-contact-panel-in {
-            from {
-              opacity: 0;
-              transform:
-                translateY(18px)
-                scale(.97);
-            }
-
-            to {
-              opacity: 1;
-              transform:
-                translateY(0)
-                scale(1);
-            }
-          }
-
-          @keyframes ilf-contact-field-in {
-            from {
-              opacity: 0;
-              transform:
-                translateY(14px)
-                scale(.98);
-            }
-
-            to {
-              opacity: 1;
-              transform:
-                translateY(0)
-                scale(1);
-            }
-          }
+          /*
+           * LEAD FORMS
+           */
 
           .ilf-lead-form,
           .ilf-pre-chat-form {
@@ -1020,21 +1049,6 @@
             color: #172033;
             font-family: inherit;
             font-size: 12px;
-            transition:
-              border .18s ease,
-              box-shadow .18s ease;
-          }
-
-          .ilf-lead-input:focus,
-          .ilf-lead-textarea:focus {
-            border-color: ${themeColor};
-            box-shadow:
-              0 0 0 3px
-              color-mix(
-                in srgb,
-                ${themeColor} 10%,
-                transparent
-              );
           }
 
           .ilf-lead-textarea {
@@ -1051,20 +1065,6 @@
             font-size: 12px;
             font-weight: 700;
             cursor: pointer;
-            transition:
-              transform .18s ease,
-              box-shadow .18s ease;
-          }
-
-          .ilf-lead-submit:hover {
-            transform: translateY(-1px);
-            box-shadow:
-              0 7px 18px
-              color-mix(
-                in srgb,
-                ${themeColor} 22%,
-                transparent
-              );
           }
 
           .ilf-lead-cancel {
@@ -1074,6 +1074,10 @@
             font-size: 11px;
             cursor: pointer;
           }
+
+          /*
+           * END CHAT
+           */
 
           .ilf-ended-block {
             text-align: center;
@@ -1103,6 +1107,10 @@
                 transparent
               );
           }
+
+          /*
+           * CARDS
+           */
 
           .ilf-cards-single {
             margin: 5px 0 12px;
@@ -1170,11 +1178,6 @@
             height: 100%;
             object-fit: cover;
             display: block;
-            transition: transform .35s ease;
-          }
-
-          .ilf-card:hover .ilf-card-img-wrap img {
-            transform: scale(1.04);
           }
 
           .ilf-card-logo-fallback img {
@@ -1203,16 +1206,11 @@
           .ilf-play-overlay svg {
             width: 42px;
             height: 42px;
-            filter:
-              drop-shadow(
-                0 5px 10px rgba(0,0,0,.2)
-              );
-            transition: transform .2s ease;
           }
 
-          .ilf-card:hover .ilf-play-overlay svg {
-            transform: scale(1.08);
-          }
+          /*
+           * VIDEO MODAL
+           */
 
           .ilf-video-modal-backdrop {
             position: fixed;
@@ -1231,13 +1229,10 @@
             position: relative;
             width: min(680px, 94vw);
             aspect-ratio: 16 / 9;
-            overflow: visible;
             background: #000;
             border-radius: 16px;
             box-shadow:
               0 30px 90px rgba(0,0,0,.4);
-            animation:
-              ilf-modal-in .25s cubic-bezier(.22,1,.36,1);
           }
 
           .ilf-video-modal iframe,
@@ -1261,6 +1256,10 @@
             color: #fff;
             cursor: pointer;
           }
+
+          /*
+           * EXPANDED
+           */
 
           .ilf-widget-wrapper.ilf-expanded
           .ilf-chat-window {
@@ -1302,6 +1301,10 @@
             cursor: not-allowed !important;
           }
 
+          /*
+           * ANIMATIONS
+           */
+
           @keyframes ilf-message-in {
             from {
               opacity: 0;
@@ -1309,6 +1312,7 @@
                 translateY(7px)
                 scale(.985);
             }
+
             to {
               opacity: 1;
               transform:
@@ -1324,6 +1328,7 @@
                 translateY(-5px)
                 scale(.97);
             }
+
             to {
               opacity: 1;
               transform:
@@ -1337,6 +1342,7 @@
               transform: translateY(0);
               opacity: .35;
             }
+
             30% {
               transform: translateY(-4px);
               opacity: 1;
@@ -1347,6 +1353,7 @@
             0%,100% {
               opacity: 1;
             }
+
             50% {
               opacity: .45;
             }
@@ -1357,10 +1364,12 @@
               opacity: .6;
               transform: scale(.96);
             }
+
             70% {
               opacity: 0;
               transform: scale(1.18);
             }
+
             100% {
               opacity: 0;
               transform: scale(1.18);
@@ -1371,23 +1380,25 @@
             from {
               opacity: 0;
             }
+
             to {
               opacity: 1;
             }
           }
 
-          @keyframes ilf-modal-in {
+          @keyframes ilf-contact-panel-in {
             from {
               opacity: 0;
               transform:
-                scale(.95)
-                translateY(10px);
+                translateY(18px)
+                scale(.97);
             }
+
             to {
               opacity: 1;
               transform:
-                scale(1)
-                translateY(0);
+                translateY(0)
+                scale(1);
             }
           }
 
@@ -2077,6 +2088,23 @@
 
         /*
          * ---------------------------------------------------------
+         * CONTACT ACTIVE STATE
+         * ---------------------------------------------------------
+         */
+
+        function setContactActive(active) {
+          chatBox.classList.toggle(
+            'ilf-contact-active',
+            !!active
+          );
+
+          if (active) {
+            inputField.blur();
+          }
+        }
+
+        /*
+         * ---------------------------------------------------------
          * OPEN / CLOSE
          * ---------------------------------------------------------
          */
@@ -2283,11 +2311,6 @@
                   ? option
                   : option.label;
 
-              const answer =
-                typeof option === 'string'
-                  ? option
-                  : option.answer;
-
               const btn =
                 document.createElement('button');
 
@@ -2301,6 +2324,10 @@
               btn.addEventListener(
                 'click',
                 function () {
+                  if (state.contactStep) {
+                    return;
+                  }
+
                   optionsWrap.style.display =
                     'none';
 
@@ -2342,6 +2369,35 @@
           row.appendChild(bubble);
 
           messagesContainer.appendChild(row);
+        }
+
+        /*
+         * Render contact information as a user-side message.
+         */
+
+        function renderContactSummary() {
+          if (
+            !state.visitorIdentity
+          ) {
+            return;
+          }
+
+          const identity =
+            state.visitorIdentity;
+
+          const summary =
+            `Contact information:\n` +
+            `Name: ${identity.name || ''}\n` +
+            `Email: ${identity.email || ''}\n` +
+            `Phone: ${identity.phone || ''}`;
+
+          renderUserMessage(summary);
+
+          state.messages.push({
+            role: 'user',
+            text: summary,
+            contactSummary: true,
+          });
         }
 
         function showThinking() {
@@ -2422,6 +2478,10 @@
             btn.addEventListener(
               'click',
               function () {
+                if (state.contactStep) {
+                  return;
+                }
+
                 box.style.display = 'none';
 
                 sendMessage(
@@ -2494,6 +2554,45 @@
           }
 
           inputArea.style.display = 'flex';
+
+          setContactActive(false);
+        }
+
+        /*
+         * Close contact form without submitting.
+         */
+
+        function closeContactInput() {
+          const currentStep =
+            state.contactStep;
+
+          state.contactStep = null;
+
+          /*
+           * If the visitor closes the form, don't
+           * automatically submit the pending question.
+           * They can continue chatting normally.
+           */
+          if (
+            currentStep === 'name' ||
+            currentStep === 'email' ||
+            currentStep === 'phone'
+          ) {
+            state.pendingQuestion = '';
+          }
+
+          saveState();
+
+          removeContactInput();
+
+          setTimeout(function () {
+            if (
+              !state.ended &&
+              inputField
+            ) {
+              inputField.focus();
+            }
+          }, 80);
         }
 
         function showContactInput(
@@ -2504,6 +2603,8 @@
 
           inputArea.style.display = 'none';
 
+          setContactActive(true);
+
           const wrapper =
             document.createElement('div');
 
@@ -2513,11 +2614,49 @@
           wrapper.className =
             'ilf-contact-input-area ilf-contact-panel';
 
+          /*
+           * Contact header with close button.
+           */
+
+          const contactHeader =
+            document.createElement('div');
+
+          contactHeader.className =
+            'ilf-contact-header';
+
           const label =
             document.createElement('label');
 
           label.className =
             'ilf-contact-label';
+
+          const closeButton =
+            document.createElement('button');
+
+          closeButton.type = 'button';
+
+          closeButton.className =
+            'ilf-contact-close';
+
+          closeButton.textContent = '×';
+
+          closeButton.title =
+            'Close';
+
+          closeButton.setAttribute(
+            'aria-label',
+            'Close contact form'
+          );
+
+          closeButton.addEventListener(
+            'click',
+            function () {
+              closeContactInput();
+            }
+          );
+
+          contactHeader.appendChild(label);
+          contactHeader.appendChild(closeButton);
 
           const fieldWrap =
             document.createElement('div');
@@ -2615,13 +2754,20 @@
           fieldWrap.appendChild(field);
           fieldWrap.appendChild(button);
 
-          wrapper.appendChild(label);
-          wrapper.appendChild(fieldWrap);
+          wrapper.appendChild(
+            contactHeader
+          );
+
+          wrapper.appendChild(
+            fieldWrap
+          );
 
           inputArea.parentNode.insertBefore(
             wrapper,
             inputArea
           );
+
+          setContactActive(true);
 
           setTimeout(function () {
             field.focus();
@@ -2728,11 +2874,27 @@
 
               removeContactInput();
 
+              /*
+               * -------------------------------------------------
+               * NEW:
+               * Display collected contact information on the
+               * USER side before the thank-you message.
+               * -------------------------------------------------
+               */
+
+              renderContactSummary();
+
+              /*
+               * Thank-you message comes AFTER the user summary.
+               */
+
               renderBotMessage(
                 'Thank you for providing your contact information.',
                 [],
                 false
               );
+
+              saveState();
 
               const pending =
                 state.pendingQuestion;
@@ -3050,6 +3212,15 @@
             return;
           }
 
+          /*
+           * Prevent sending normal messages while
+           * a contact field is active.
+           */
+
+          if (state.contactStep) {
+            return;
+          }
+
           const text =
             presetText !== undefined
               ? String(presetText).trim()
@@ -3088,9 +3259,7 @@
           saveState();
 
           /*
-           * Contact/support requests only need
-           * the message because contact information
-           * was already collected.
+           * Support request.
            */
 
           if (
@@ -3105,11 +3274,6 @@
                 ''
               );
 
-              /*
-               * If somehow the visitor requests
-               * support before contact collection,
-               * collect contact first.
-               */
               state.pendingQuestion =
                 '';
 
@@ -3158,8 +3322,16 @@
           let replyCards = [];
 
           try {
+            /*
+             * Contact summary messages are intentionally
+             * excluded from AI history.
+             */
+
             const history =
               state.messages
+                .filter(function (message) {
+                  return !message.contactSummary;
+                })
                 .slice(0, -1)
                 .slice(-8)
                 .map(function (message) {
@@ -3558,6 +3730,7 @@
                 r="11"
                 fill="rgba(0,0,0,.35)"
               />
+
               <path
                 d="M10 8l6 4-6 4V8z"
                 fill="white"
@@ -3729,6 +3902,10 @@
             element.addEventListener(
               'click',
               function () {
+                if (state.contactStep) {
+                  return;
+                }
+
                 openVideoModal(card);
               }
             );
@@ -3785,6 +3962,10 @@
         sendBtn.addEventListener(
           'click',
           function () {
+            if (state.contactStep) {
+              return;
+            }
+
             sendMessage();
           }
         );
@@ -3796,6 +3977,11 @@
               event.key === 'Enter'
             ) {
               event.preventDefault();
+
+              if (state.contactStep) {
+                return;
+              }
+
               sendMessage();
             }
           }
@@ -3871,6 +4057,15 @@
           menuTicketBtn.disabled = true;
         }
 
+        /*
+         * If a contact form was restored from localStorage,
+         * keep the chat body locked.
+         */
+
+        if (state.contactStep) {
+          setContactActive(true);
+        }
+
         saveState();
 
         console.log(
@@ -3898,3 +4093,4 @@
     initWidget();
   }
 })();
+```
