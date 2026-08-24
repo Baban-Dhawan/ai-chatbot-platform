@@ -115,18 +115,6 @@
           `;
         }
 
-        /*
-         * ---------------------------------------------------------
-         * STYLES
-         * ---------------------------------------------------------
-         *
-         * Keep your existing CSS here if you already have the
-         * full stylesheet from the original widget.
-         *
-         * The additional CSS below is specifically required for
-         * the message field helper text.
-         */
-
         const style = document.createElement('style');
 
         style.id =
@@ -608,12 +596,6 @@
             font-weight: 700;
           }
 
-          /*
-           * NEW:
-           * Helper/description text shown between the Message
-           * label and textarea.
-           */
-
           .ilf-contact-description {
             margin: 0 0 8px 2px;
             color: #64748b;
@@ -818,6 +800,10 @@
             cursor: pointer;
           }
 
+          /*
+           * EXPANDED WINDOW
+           */
+
           .ilf-widget-wrapper.ilf-expanded
           .ilf-chat-window {
             position: fixed !important;
@@ -837,12 +823,19 @@
             z-index: 2147483647 !important;
           }
 
+          /*
+           * IMPORTANT:
+           * The backdrop only exists while the wrapper has
+           * ilf-expanded.
+           */
+
           .ilf-expand-backdrop {
             position: fixed !important;
             inset: 0 !important;
             display: none;
             background: rgba(2,6,23,.38);
             backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
             z-index: 2147483645 !important;
           }
 
@@ -1228,28 +1221,12 @@
                 ''
               : '',
 
-          /*
-           * NEW:
-           *
-           * Stores the selected quick-option answer
-           * until contact information has been collected.
-           */
           pendingOptionAnswer:
             restored
               ? restored.pendingOptionAnswer ||
                 ''
               : '',
 
-          /*
-           * NEW:
-           *
-           * Identifies why the contact form was opened.
-           *
-           * Values:
-           * - "question"
-           * - "quick-option"
-           * - "support"
-           */
           contactReason:
             restored
               ? restored.contactReason ||
@@ -1262,6 +1239,14 @@
               'boolean'
               ? restored.persistChat
               : true,
+
+          /*
+           * Expanded state is intentionally NOT persisted.
+           *
+           * This prevents the backdrop from being restored
+           * after a page refresh.
+           */
+          isExpanded: false,
         };
 
         function saveState() {
@@ -1304,6 +1289,10 @@
 
                 persistChat:
                   state.persistChat,
+
+                /*
+                 * Do NOT save isExpanded.
+                 */
 
                 lastActivity:
                   Date.now(),
@@ -1682,27 +1671,141 @@
 
         /*
          * ---------------------------------------------------------
+         * EXPAND / COLLAPSE
+         * ---------------------------------------------------------
+         */
+
+        function setExpanded(
+          expanded
+        ) {
+          const shouldExpand =
+            !!expanded;
+
+          state.isExpanded =
+            shouldExpand;
+
+          container.classList.toggle(
+            'ilf-expanded',
+            shouldExpand
+          );
+
+          /*
+           * Explicitly control the backdrop.
+           *
+           * This guarantees that minimizing the chatbot
+           * removes the blur even if CSS transitions or
+           * previous state leave the class behind.
+           */
+
+          if (expandBackdrop) {
+            expandBackdrop.style.display =
+              shouldExpand
+                ? 'block'
+                : 'none';
+          }
+
+          if (shouldExpand) {
+            /*
+             * Expand must ALWAYS have the chatbot open.
+             */
+            chatBox.classList.add(
+              'open'
+            );
+
+            chatIcon.style.display =
+              'none';
+
+            closeIcon.style.display =
+              'block';
+
+            state.isOpen = true;
+          }
+
+          /*
+           * When collapsing the expanded window,
+           * remove all expanded UI immediately.
+           */
+
+          if (!shouldExpand) {
+            if (expandBackdrop) {
+              expandBackdrop.style.display =
+                'none';
+            }
+
+            container.classList.remove(
+              'ilf-expanded'
+            );
+          }
+
+          menuExpandBtn.innerHTML =
+            shouldExpand
+              ? '<span>⛶</span><span>Collapse window</span>'
+              : '<span>⛶</span><span>Expand window</span>';
+
+          saveState();
+        }
+
+        /*
+         * ---------------------------------------------------------
          * OPEN / CLOSE
          * ---------------------------------------------------------
          */
 
         function setOpen(open) {
+          const shouldOpen =
+            !!open;
+
+          /*
+           * IMPORTANT:
+           *
+           * If the chatbot is being minimized/closed,
+           * ALWAYS collapse expanded mode first.
+           *
+           * This removes the blurred background.
+           */
+
+          if (!shouldOpen) {
+            state.isExpanded =
+              false;
+
+            container.classList.remove(
+              'ilf-expanded'
+            );
+
+            if (expandBackdrop) {
+              expandBackdrop.style.display =
+                'none';
+            }
+
+            menuDropdown.classList.remove(
+              'open'
+            );
+
+            menuExpandBtn.innerHTML =
+              '<span>⛶</span><span>Expand window</span>';
+          }
+
           chatBox.classList.toggle(
             'open',
-            !!open
+            shouldOpen
           );
 
           chatIcon.style.display =
-            open ? 'none' : 'block';
+            shouldOpen
+              ? 'none'
+              : 'block';
 
           closeIcon.style.display =
-            open ? 'block' : 'none';
+            shouldOpen
+              ? 'block'
+              : 'none';
 
-          state.isOpen = !!open;
+          state.isOpen =
+            shouldOpen;
 
           saveState();
 
-          if (open) {
+          if (shouldOpen) {
             setTimeout(function () {
               if (
                 !state.contactStep &&
@@ -1714,16 +1817,32 @@
           }
         }
 
+        /*
+         * Floating trigger.
+         */
+
         triggerBtn.addEventListener(
           'click',
           function () {
-            setOpen(
-              !chatBox.classList.contains(
+            const isOpen =
+              chatBox.classList.contains(
                 'open'
-              )
-            );
+              );
+
+            if (isOpen) {
+              setOpen(false);
+            } else {
+              setOpen(true);
+            }
           }
         );
+
+        /*
+         * MINIMIZE BUTTON
+         *
+         * This now closes BOTH the chatbot and
+         * expanded mode/backdrop.
+         */
 
         minimizeBtn.addEventListener(
           'click',
@@ -1783,20 +1902,6 @@
          * ---------------------------------------------------------
          */
 
-        function setExpanded(
-          expanded
-        ) {
-          container.classList.toggle(
-            'ilf-expanded',
-            !!expanded
-          );
-
-          menuExpandBtn.innerHTML =
-            expanded
-              ? '<span>⛶</span><span>Collapse window</span>'
-              : '<span>⛶</span><span>Expand window</span>';
-        }
-
         menuExpandBtn.addEventListener(
           'click',
           function () {
@@ -1805,20 +1910,66 @@
                 'ilf-expanded'
               );
 
-            setExpanded(!expanded);
-
             menuDropdown.classList.remove(
               'open'
             );
+
+            if (expanded) {
+              /*
+               * Collapse expanded mode but KEEP
+               * the chatbot open.
+               */
+              setExpanded(false);
+
+              /*
+               * Make sure the normal chatbot modal
+               * remains visible after collapse.
+               */
+              setOpen(true);
+            } else {
+              /*
+               * IMPORTANT:
+               *
+               * First open the chatbot, then expand it.
+               * This prevents the expanded action from
+               * leaving the modal in the collapsed state.
+               */
+              setOpen(true);
+
+              setTimeout(
+                function () {
+                  setExpanded(true);
+                },
+                10
+              );
+            }
           }
         );
+
+        /*
+         * Clicking the dark blurred background
+         * collapses expanded mode but keeps the
+         * chatbot window open.
+         */
 
         expandBackdrop.addEventListener(
           'click',
           function () {
             setExpanded(false);
+
+            /*
+             * Keep chatbot open in normal/collapsed mode.
+             */
+            setOpen(true);
           }
         );
+
+        /*
+         * ESC:
+         *
+         * If expanded -> collapse only.
+         * If normal -> minimize.
+         */
 
         document.addEventListener(
           'keydown',
@@ -1839,6 +1990,7 @@
               )
             ) {
               setExpanded(false);
+              setOpen(true);
             }
           }
         );
@@ -1999,13 +2151,6 @@
             messagesContainer.scrollHeight;
         }
 
-        /*
-         * ---------------------------------------------------------
-         * NEW:
-         * Render contact information on USER SIDE
-         * ---------------------------------------------------------
-         */
-
         function renderContactSummary() {
           if (
             !state.visitorIdentity
@@ -2032,13 +2177,6 @@
             contactSummary: true,
           });
         }
-
-        /*
-         * ---------------------------------------------------------
-         * NEW:
-         * Render message/support content on USER SIDE
-         * ---------------------------------------------------------
-         */
 
         function renderContactMessage(
           message
@@ -2117,10 +2255,6 @@
             existing.remove();
           }
 
-          /*
-           * Always keep "Something else" last.
-           */
-
           const allOptions =
             quickOptions
               .filter(function (option) {
@@ -2189,13 +2323,6 @@
                   box.style.display =
                     'none';
 
-                  /*
-                   * SOMETHING ELSE
-                   *
-                   * Keep the normal Ask Me Anything
-                   * field available.
-                   */
-
                   if (
                     label
                       .trim()
@@ -2205,13 +2332,6 @@
                     inputField.focus();
                     return;
                   }
-
-                  /*
-                   * Normal quick option.
-                   *
-                   * Use option.answer when available.
-                   * Otherwise use the label.
-                   */
 
                   const answer =
                     option &&
@@ -2244,20 +2364,10 @@
             messagesContainer.scrollHeight;
         }
 
-        /*
-         * ---------------------------------------------------------
-         * QUICK OPTION FLOW
-         * ---------------------------------------------------------
-         */
-
         function handleQuickOption(
           label,
           answer
         ) {
-          /*
-           * Display what the visitor selected.
-           */
-
           renderUserMessage(
             label
           );
@@ -2270,11 +2380,6 @@
           state.visitorMessageCount +=
             1;
 
-          /*
-           * Save the answer separately.
-           * It will be shown after contact information.
-           */
-
           state.pendingOptionAnswer =
             answer;
 
@@ -2285,11 +2390,6 @@
             'quick-option';
 
           saveState();
-
-          /*
-           * If contact has already been collected,
-           * show answer immediately.
-           */
 
           if (
             state.contactCollected
@@ -2442,9 +2542,6 @@
         }
 
         function closeContactInput() {
-          const currentStep =
-            state.contactStep;
-
           state.contactStep =
             null;
 
@@ -2473,12 +2570,6 @@
             80
           );
         }
-
-        /*
-         * ---------------------------------------------------------
-         * CONTACT INPUT
-         * ---------------------------------------------------------
-         */
 
         function showContactInput(
           step,
@@ -2554,14 +2645,6 @@
           contactHeader.appendChild(
             closeButton
           );
-
-          /*
-           * -------------------------------------------------------
-           * NEW:
-           * Description is inserted after the label and before
-           * the textarea.
-           * -------------------------------------------------------
-           */
 
           let description = null;
 
@@ -2704,22 +2787,6 @@
               'Message';
           }
 
-          /*
-           * If this is NOT message step, the normal structure is:
-           *
-           * label
-           * field
-           * button
-           */
-
-          if (
-            step !== 'message'
-          ) {
-            /*
-             * Header already contains label.
-             */
-          }
-
           fieldWrap.appendChild(
             field
           );
@@ -2805,10 +2872,6 @@
             button.disabled =
               true;
 
-            /*
-             * NAME
-             */
-
             if (
               step === 'name'
             ) {
@@ -2830,10 +2893,6 @@
               return;
             }
 
-            /*
-             * EMAIL
-             */
-
             if (
               step === 'email'
             ) {
@@ -2852,10 +2911,6 @@
               return;
             }
 
-            /*
-             * PHONE
-             */
-
             if (
               step === 'phone'
             ) {
@@ -2872,16 +2927,7 @@
 
               removeContactInput();
 
-              /*
-               * Display Name + Email + Phone
-               * on USER side.
-               */
-
               renderContactSummary();
-
-              /*
-               * Thank-you message.
-               */
 
               const thankYou =
                 'Thank you for providing your contact information.';
@@ -2901,12 +2947,6 @@
 
               saveState();
 
-              /*
-               * -------------------------------------------------
-               * QUICK OPTION FLOW
-               * -------------------------------------------------
-               */
-
               if (
                 state.contactReason ===
                   'quick-option'
@@ -2920,12 +2960,6 @@
 
                 return;
               }
-
-              /*
-               * -------------------------------------------------
-               * NORMAL "SOMETHING ELSE" / USER QUESTION FLOW
-               * -------------------------------------------------
-               */
 
               const pending =
                 state.pendingQuestion;
@@ -2951,12 +2985,6 @@
 
               return;
             }
-
-            /*
-             * -------------------------------------------------
-             * SUPPORT MESSAGE
-             * -------------------------------------------------
-             */
 
             if (
               step === 'message'
@@ -3062,18 +3090,6 @@
 
           saveState();
 
-          /*
-           * The message field itself now contains:
-           *
-           * Message
-           * How can our support team help you?
-           * [textarea]
-           * [Send Message]
-           *
-           * Therefore we DO NOT render the old duplicate
-           * bot message above the field.
-           */
-
           setTimeout(
             function () {
               showContactInput(
@@ -3087,12 +3103,6 @@
             80
           );
         }
-
-        /*
-         * ---------------------------------------------------------
-         * SUBMIT SUPPORT MESSAGE
-         * ---------------------------------------------------------
-         */
 
         async function submitSupportMessage(
           message
@@ -3116,13 +3126,6 @@
                 'Sending...';
             }
           }
-
-          /*
-           * NEW:
-           *
-           * Display the actual textarea content on the
-           * USER side before sending the API request.
-           */
 
           renderContactMessage(
             message
@@ -3288,11 +3291,6 @@
             }
           );
 
-          /*
-           * Only display initial quick options when
-           * there is no restored conversation.
-           */
-
           if (
             !state.contactCollected &&
             !state.contactStep &&
@@ -3353,9 +3351,6 @@
          * ---------------------------------------------------------
          * SEND MESSAGE
          * ---------------------------------------------------------
-         *
-         * presetOption is supplied when a quick option is
-         * clicked.
          */
 
         async function sendMessage(
@@ -3399,11 +3394,6 @@
               'none';
           }
 
-          /*
-           * If this is a quick option, use the dedicated
-           * quick-option flow.
-           */
-
           if (
             presetOption &&
             typeof presetOption ===
@@ -3424,10 +3414,6 @@
             return;
           }
 
-          /*
-           * Normal user message.
-           */
-
           renderUserMessage(
             text
           );
@@ -3441,10 +3427,6 @@
             1;
 
           saveState();
-
-          /*
-           * SUPPORT REQUEST
-           */
 
           if (
             isContactTrigger(
@@ -3465,12 +3447,6 @@
             return;
           }
 
-          /*
-           * FIRST REAL QUESTION
-           *
-           * Collect contact information first.
-           */
-
           if (
             !state.contactCollected
           ) {
@@ -3481,11 +3457,6 @@
 
             return;
           }
-
-          /*
-           * Contact already collected.
-           * Send directly to AI.
-           */
 
           await sendMessageToApi(
             text
@@ -3514,11 +3485,6 @@
             [];
 
           try {
-            /*
-             * Contact summary and contact message are
-             * excluded from AI history.
-             */
-
             const history =
               state.messages
                 .filter(
@@ -3812,6 +3778,12 @@
           state.ended =
             true;
 
+          /*
+           * Ending the chat should also remove
+           * expanded mode and its backdrop.
+           */
+          setExpanded(false);
+
           saveState();
 
           inputField.disabled =
@@ -3837,6 +3809,21 @@
               STORAGE_KEY
             );
           } catch (err) {}
+
+          /*
+           * Always start a new chat collapsed.
+           */
+          state.isExpanded =
+            false;
+
+          container.classList.remove(
+            'ilf-expanded'
+          );
+
+          if (expandBackdrop) {
+            expandBackdrop.style.display =
+              'none';
+          }
 
           state.sessionId =
             createSessionId();
@@ -4367,6 +4354,11 @@
                   updated.isOpen
                 );
               }
+
+              /*
+               * Expanded state is deliberately not synced
+               * between tabs.
+               */
             } catch (err) {}
           }
         );
@@ -4388,6 +4380,21 @@
               cards: [],
             },
           ];
+        }
+
+        /*
+         * Always start with expanded mode disabled.
+         */
+        state.isExpanded =
+          false;
+
+        container.classList.remove(
+          'ilf-expanded'
+        );
+
+        if (expandBackdrop) {
+          expandBackdrop.style.display =
+            'none';
         }
 
         renderConversationHistory();
