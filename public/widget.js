@@ -1459,7 +1459,6 @@
 
   gap: 10px;
 
-  margin-bottom: 7px;
 }
 
 .ilf-contact-label {
