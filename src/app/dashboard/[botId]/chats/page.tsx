@@ -45,6 +45,15 @@ function shortUrl(url: string) {
   }
 }
 
+function shortUrl(url: string) {
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname + parsed.pathname;
+  } catch {
+    return url;
+  }
+}
+
 export default function ChatsPage({
   params,
 }: {
