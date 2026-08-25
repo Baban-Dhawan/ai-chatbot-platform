@@ -88,9 +88,10 @@
 
           .ilf-chat-window {
             position: relative;
+            display: none;
             width: 370px; height: 540px;
             max-width: calc(100vw - 32px); max-height: calc(100vh - 100px);
-            display: flex; flex-direction: column;
+            flex-direction: column;
             overflow: visible;
             visibility: hidden; opacity: 0; pointer-events: none;
             padding: 0 !important;
@@ -105,7 +106,7 @@
             color: var(--ilf-text);
             z-index: 20;
           }
-          .ilf-chat-window.open { visibility: visible; opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
+          .ilf-chat-window.open { visibility: visible; opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); display: flex; }
           .ilf-widget-wrapper.ilf-top .ilf-chat-window { transform-origin: top right; }
 
           .ilf-chat-window.ilf-contact-active .ilf-messages { pointer-events: none !important; user-select: none !important; -webkit-user-select: none !important; cursor: default !important; opacity: .72; }
