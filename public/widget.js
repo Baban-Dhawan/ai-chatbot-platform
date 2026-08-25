@@ -4109,86 +4109,77 @@
             'ilf-contact-input-area ilf-contact-panel';
 
           const contactHeader =
-            document.createElement(
-              'div'
-            );
+  document.createElement('div');
 
-          contactHeader.className =
-            'ilf-contact-header';
+contactHeader.className =
+  'ilf-contact-header';
 
-          const label =
-            document.createElement(
-              'label'
-            );
+const label =
+  document.createElement('label');
 
-          label.className =
-            'ilf-contact-label';
+label.className =
+  'ilf-contact-label';
 
-          const closeButton =
-            document.createElement(
-              'button'
-            );
+contactHeader.appendChild(
+  label
+);
 
-          closeButton.type =
-            'button';
+let description = null;
 
-          closeButton.className =
-            'ilf-contact-close';
+if (
+  step === 'message'
+) {
+  const closeButton =
+    document.createElement('button');
 
-          closeButton.textContent =
-            '×';
+  closeButton.type = 'button';
 
-          closeButton.title =
-            'Close';
+  closeButton.className =
+    'ilf-contact-close';
 
-          closeButton.setAttribute(
-            'aria-label',
-            'Close contact form'
-          );
+  closeButton.textContent = '×';
 
-          closeButton.addEventListener(
-            'click',
-            function () {
-              closeContactInput();
-            }
-          );
+  closeButton.title = 'Close';
 
-          contactHeader.appendChild(
-            label
-          );
+  closeButton.setAttribute(
+    'aria-label',
+    'Close contact form'
+  );
 
-          contactHeader.appendChild(
-            closeButton
-          );
+  closeButton.addEventListener(
+    'click',
+    function () {
+      closeContactInput();
+    }
+  );
 
-          let description = null;
+  contactHeader.appendChild(
+    closeButton
+  );
 
-          if (
-            step === 'message'
-          ) {
-            description =
-              document.createElement(
-                'div'
-              );
+  description =
+    document.createElement(
+      'div'
+    );
 
-            description.className =
-              'ilf-contact-description';
+  description.className =
+    'ilf-contact-description';
 
-            description.textContent =
-              'How can our support team help you?';
+  description.textContent =
+    'How can our support team help you?';
 
-            wrapper.appendChild(
-              contactHeader
-            );
+  wrapper.appendChild(
+    contactHeader
+  );
 
-            wrapper.appendChild(
-              description
-            );
-          } else {
-            wrapper.appendChild(
-              contactHeader
-            );
-          }
+  wrapper.appendChild(
+    description
+  );
+} else {
+  wrapper.appendChild(
+    contactHeader
+  );
+}
 
           const fieldWrap =
             document.createElement(
