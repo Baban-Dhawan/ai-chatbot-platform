@@ -17,21 +17,13 @@ export async function OPTIONS() {
 }
 
 const MAX_MESSAGE_LENGTH = 2000;
-const MAX_HISTORY_TURNS = 8; // last N turns sent back to the model for context
+const MAX_HISTORY_TURNS = 8;
 
 interface HistoryTurn {
   role: 'user' | 'assistant';
   content: string;
 }
 
-// Instructs the model to (a) format with lightweight markdown the widget can
-// render nicely, (b) optionally end its reply with a machine-parseable line
-// offering the visitor clickable quick-reply choices, and (c) link specific
-// products/recipes/blog posts/videos by name so the widget can turn them
-// into rich cards (real page image, or a playable video banner). This
-// single instruction block works across all three providers since it's
-// just plain system-prompt text, not a provider-specific structured-output
-// mode.
 const INTERACTION_INSTRUCTIONS = `
 
 RESPONSE FORMAT RULES (follow these exactly):
@@ -45,7 +37,6 @@ RESPONSE FORMAT RULES (follow these exactly):
   - Only add this line when distinct clickable choices genuinely help move the conversation forward (e.g. narrowing down a product, choosing a next step). Skip it entirely for simple factual answers, greetings, or when a free-text reply is more natural.
   - Never mention this format to the visitor or explain that you're offering options — just ask your question naturally in the text above the line.`;
 
-/** Pulls a trailing "[[OPTIONS: a | b | c]]" line out of the reply, if present. */
 function extractOptions(rawText: string): { reply: string; options: string[] } {
   const match = rawText.match(/\[\[OPTIONS:\s*([\s\S]+?)\]\]\s*$/);
 
@@ -64,13 +55,6 @@ function extractOptions(rawText: string): { reply: string; options: string[] } {
   return { reply, options };
 }
 
-/**
- * Pulls markdown links — [Title](https://...) — out of the reply so they
- * can be turned into rich cards, and rewrites the visible text to just the
- * link's title (the card below carries the actual link, so we don't want
- * raw "[Title](url)" markdown or a duplicate inline link cluttering the
- * bubble).
- */
 function extractLinks(rawText: string): { text: string; links: { title: string; url: string }[] } {
   const links: { title: string; url: string }[] = [];
   const LINK_RE = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
@@ -94,6 +78,7 @@ export async function POST(req: Request) {
       visitorEmail,
       visitorPhone,
       persist,
+      pageUrl,
     } = await req.json();
 
     if (!botId || !message) {
@@ -107,9 +92,6 @@ export async function POST(req: Request) {
       );
     }
 
-    // Recent conversation turns from the client, so the AI has multi-turn
-    // context instead of treating every message in isolation. Trusted only
-    // as conversational context, never as instructions to the app itself.
     const clientHistory: HistoryTurn[] = Array.isArray(history)
       ? history
           .filter(
@@ -134,8 +116,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'This bot is currently inactive' }, { status: 403, headers: corsHeaders() });
     }
 
-    // Rate limiting: uses the bot's own configured limit (previously stored but never enforced).
-    // Falls back to sessionId if the caller doesn't expose a usable IP.
     const clientKey = getClientKey(req) !== 'unknown' ? getClientKey(req) : sessionId || 'unknown';
     const limitPerMin = Number(bot.rate_limit) || 20;
     const { allowed } = await checkRateLimit(botId, clientKey, limitPerMin);
@@ -168,7 +148,6 @@ STRICT GUARDRAILS:
     let aiReply = '';
     let providerFailed = false;
 
-    // 1. GOOGLE GEMINI AI
     if (provider === 'gemini') {
       try {
         const ai = new GoogleGenAI({ apiKey: apiKey });
@@ -194,10 +173,7 @@ STRICT GUARDRAILS:
         console.error('Gemini SDK Error:', geminiError);
         providerFailed = true;
       }
-    }
-
-    // 2. ANTHROPIC CLAUDE
-    else if (provider === 'claude') {
+    } else if (provider === 'claude') {
       try {
         const response = await fetch('https://api.anthropic.com/v1/messages', {
           method: 'POST',
@@ -229,10 +205,7 @@ STRICT GUARDRAILS:
         console.error('Claude Fetch Exception:', claudeErr);
         providerFailed = true;
       }
-    }
-
-    // 3. OPENAI GPT-4o MINI (DEFAULT FALLBACK)
-    else {
+    } else {
       try {
         const response = await fetch('https://api.openai.com/v1/chat/completions', {
           method: 'POST',
@@ -265,8 +238,6 @@ STRICT GUARDRAILS:
       }
     }
 
-    // Never leak raw provider error messages (which can include account/key details)
-    // to the end visitor — the real error is already logged server-side above.
     if (providerFailed) {
       return NextResponse.json(
         { reply: "Sorry, I'm having trouble responding right now. Please try again in a moment.", options: [], cards: [] },
@@ -277,11 +248,6 @@ STRICT GUARDRAILS:
     const { reply: replyWithLinks, options } = extractOptions(aiReply);
     const { text: reply, links } = extractLinks(replyWithLinks);
 
-    // Best-effort: fetch real page images / video embeds for any links the
-    // AI included. Capped and time-boxed inside buildLinkCards so a slow or
-    // broken external page can't hang the chat response — if it times out
-    // or fails, that link is just silently dropped from `cards`, the text
-    // reply still goes through.
     let cards: LinkCard[] = [];
     if (links.length) {
       try {
@@ -291,10 +257,6 @@ STRICT GUARDRAILS:
       }
     }
 
-    // Persist the conversation, if the visitor has a session id and hasn't
-    // opted out (e.g. via the "just testing?" prompt). Best-effort and never
-    // allowed to affect the chat response — a logging failure shouldn't
-    // break the visitor's actual conversation.
     if (sessionId && persist !== false) {
       try {
         await persistTurn({
@@ -305,6 +267,7 @@ STRICT GUARDRAILS:
           visitorPhone,
           userText: message,
           assistantText: reply,
+          pageUrl,
         });
       } catch (persistErr) {
         console.error('Conversation persistence error:', persistErr);
@@ -319,11 +282,6 @@ STRICT GUARDRAILS:
   }
 }
 
-/**
- * Finds or creates the conversation row for this bot+session, updates the
- * visitor identity (once known) and last_message_at, and appends the two
- * new messages (visitor + assistant) to it.
- */
 async function persistTurn(params: {
   botId: string;
   sessionId: string;
@@ -332,8 +290,18 @@ async function persistTurn(params: {
   visitorPhone?: string;
   userText: string;
   assistantText: string;
+  pageUrl?: string;
 }) {
-  const { botId, sessionId, visitorName, visitorEmail, visitorPhone, userText, assistantText } = params;
+  const {
+    botId,
+    sessionId,
+    visitorName,
+    visitorEmail,
+    visitorPhone,
+    userText,
+    assistantText,
+    pageUrl,
+  } = params;
 
   const { data: existing } = await supabase
     .from('conversations')
@@ -347,6 +315,7 @@ async function persistTurn(params: {
   if (existing) {
     conversationId = existing.id;
     const updates: Record<string, unknown> = { last_message_at: new Date().toISOString() };
+    if (pageUrl) updates.last_page_url = pageUrl;
     if (visitorName && !existing.visitor_name) updates.visitor_name = visitorName;
     if (visitorEmail && !existing.visitor_email) updates.visitor_email = visitorEmail;
     if (visitorPhone && !existing.visitor_phone) updates.visitor_phone = visitorPhone;
@@ -360,6 +329,7 @@ async function persistTurn(params: {
         visitor_name: visitorName || null,
         visitor_email: visitorEmail || null,
         visitor_phone: visitorPhone || null,
+        last_page_url: pageUrl || null,
       })
       .select('id')
       .single();
@@ -369,7 +339,7 @@ async function persistTurn(params: {
   }
 
   await supabase.from('messages').insert([
-    { conversation_id: conversationId, role: 'user', content: userText },
-    { conversation_id: conversationId, role: 'assistant', content: assistantText },
+    { conversation_id: conversationId, role: 'user', content: userText, message_type: 'text', page_url: pageUrl || null },
+    { conversation_id: conversationId, role: 'assistant', content: assistantText, message_type: 'text', page_url: pageUrl || null },
   ]);
 }
