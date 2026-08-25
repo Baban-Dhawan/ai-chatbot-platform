@@ -1544,9 +1544,9 @@
 .ilf-contact-field {
   width: 100%;
 
-  min-height: 54px;
+  min-height: 45px;
 
-  padding: 14px 13px;
+  padding: 10px 13px;
 
   border:
     1px solid #dbe3ec;
