@@ -323,46 +323,41 @@ export default function ChatsPage({
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="flex items-start justify-between p-6 pb-4 border-b border-slate-100">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center shrink-0">
-                  <User className="w-5 h-5 text-indigo-600" />
+                          <div className="flex items-start justify-between p-6 pb-4 border-b border-slate-100">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center shrink-0">
+                    <User className="w-5 h-5 text-indigo-600" />
+                  </div>
+
+                    <div className="min-w-0">
+                      <h2 className="text-sm font-bold text-slate-800 truncate group-hover:text-indigo-600 transition-colors">
+                        {conversation.visitor_name || 'Anonymous visitor'}
+                      </h2>
+
+                      <p className="text-[10px] text-slate-400 mt-0.5">
+                        {conversation.visitor_email || 'No email provided'}
+                      </p>
+
+                      <p className="text-[10px] text-slate-400 truncate mt-0.5">
+                        {conversation.visitor_phone || 'No phone number provided'}
+                      </p>
+
+                      {conversation.last_page_url ? (
+                        <p className="text-[10px] text-indigo-500 truncate mt-0.5">
+                          {shortUrl(conversation.last_page_url)}
+                        </p>
+                      ) : null}
+                    </div>
                 </div>
 
-                <div className="min-w-0">
-                  <h3 className="text-sm font-bold text-slate-900 truncate">
-                    {openConversation.visitor_name ||
-                      'Anonymous visitor'}
-                  </h3>
-
-                  <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                    {openConversation.visitor_email ||
-                      'No email provided'}
-                  </p>
-                  <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                    {openConversation.visitor_phone || 'No phone number provided'}
-                  </p>
-                  {openConversation.last_page_url && (
-                    
-                      href={openConversation.last_page_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[11px] text-indigo-500 hover:underline truncate mt-0.5 block"
-                    >
-                      {openConversation.last_page_url}
-                    </a>
-                  )}
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setOpenConversation(null)}
+                  className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-
-              <button
-                type="button"
-                onClick={() => setOpenConversation(null)}
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer shrink-0"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
 
             {/* Messages */}
             <div className="flex-1 overflow-y-auto p-6 space-y-3 bg-white">
