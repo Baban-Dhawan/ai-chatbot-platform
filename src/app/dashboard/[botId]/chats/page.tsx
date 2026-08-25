@@ -23,6 +23,7 @@ interface Conversation {
   started_at: string;
   last_message_at: string;
   ended_at: string | null;
+  last_page_url: string | null;
   message_count?: number;
 }
 
@@ -31,6 +32,17 @@ interface Message {
   role: 'user' | 'assistant';
   content: string;
   created_at: string;
+  message_type: 'text' | 'option' | 'contact_form' | 'support_message';
+  page_url: string | null;
+}
+
+function shortUrl(url: string) {
+  try {
+    const u = new URL(url);
+    return u.hostname + u.pathname;
+  } catch {
+    return url;
+  }
 }
 
 export default function ChatsPage({
@@ -261,8 +273,13 @@ export default function ChatsPage({
                           'No email provided'}
                       </p>
                       <p className="text-[10px] text-slate-400 truncate mt-0.5">
-  {conversation.visitor_phone || 'No phone number provided'}
-</p>
+                        {conversation.visitor_phone || 'No phone number provided'}
+                      </p>
+                      {conversation.last_page_url && (
+                        <p className="text-[10px] text-indigo-500 truncate mt-0.5">
+                          {shortUrl(conversation.last_page_url)}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -323,8 +340,18 @@ export default function ChatsPage({
                       'No email provided'}
                   </p>
                   <p className="text-[11px] text-slate-400 truncate mt-0.5">
-  {openConversation.visitor_phone || 'No phone number provided'}
-</p>
+                    {openConversation.visitor_phone || 'No phone number provided'}
+                  </p>
+                  {openConversation.last_page_url && (
+                    
+                      href={openConversation.last_page_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[11px] text-indigo-500 hover:underline truncate mt-0.5 block"
+                    >
+                      {openConversation.last_page_url}
+                    </a>
+                  )}
                 </div>
               </div>
 
@@ -354,26 +381,93 @@ export default function ChatsPage({
                   </p>
                 </div>
               ) : (
-                messages.map((message) => (
-                  <div
-                    key={message.id}
-                    className={`flex ${
-                      message.role === 'user'
-                        ? 'justify-end'
-                        : 'justify-start'
-                    }`}
-                  >
+                messages.map((message) => {
+                  let contactFields:
+                    | { name?: string; email?: string; phone?: string }
+                    | null = null;
+
+                  if (message.message_type === 'contact_form') {
+                    try {
+                      contactFields = JSON.parse(message.content);
+                    } catch {
+                      contactFields = null;
+                    }
+                  }
+
+                  const badge =
+                    message.message_type === 'option'
+                      ? { label: 'Option selected', icon: '☑️' }
+                      : message.message_type === 'contact_form'
+                      ? { label: 'Contact info', icon: '📇' }
+                      : message.message_type === 'support_message'
+                      ? { label: 'Support message', icon: '✉️' }
+                      : null;
+
+                  return (
                     <div
-                      className={`max-w-[85%] text-xs leading-relaxed px-3.5 py-2.5 ${
+                      key={message.id}
+                      className={`flex ${
                         message.role === 'user'
-                          ? 'bg-indigo-600 text-white rounded-2xl rounded-br-md shadow-sm'
-                          : 'bg-slate-100 text-slate-700 rounded-2xl rounded-bl-md'
+                          ? 'justify-end'
+                          : 'justify-start'
                       }`}
                     >
-                      {message.content}
+                      <div className="max-w-[85%]">
+                        {badge && (
+                          <div
+                            className={`flex items-center gap-1 text-[9px] font-semibold text-slate-400 mb-1 ${
+                              message.role === 'user'
+                                ? 'justify-end'
+                                : 'justify-start'
+                            }`}
+                          >
+                            <span>{badge.icon}</span>
+                            <span>{badge.label}</span>
+                          </div>
+                        )}
+
+                        {contactFields ? (
+                          <div className="text-xs bg-indigo-50 border border-indigo-100 text-slate-700 rounded-2xl rounded-br-md px-3.5 py-2.5 space-y-0.5">
+                            <div>
+                              <strong>Name:</strong>{' '}
+                              {contactFields.name || '—'}
+                            </div>
+                            <div>
+                              <strong>Email:</strong>{' '}
+                              {contactFields.email || '—'}
+                            </div>
+                            <div>
+                              <strong>Phone:</strong>{' '}
+                              {contactFields.phone || '—'}
+                            </div>
+                          </div>
+                        ) : (
+                          <div
+                            className={`text-xs leading-relaxed px-3.5 py-2.5 ${
+                              message.role === 'user'
+                                ? 'bg-indigo-600 text-white rounded-2xl rounded-br-md shadow-sm'
+                                : 'bg-slate-100 text-slate-700 rounded-2xl rounded-bl-md'
+                            }`}
+                          >
+                            {message.content}
+                          </div>
+                        )}
+
+                        {message.page_url && (
+                          <div
+                            className={`text-[9px] text-slate-300 mt-1 truncate ${
+                              message.role === 'user'
+                                ? 'text-right'
+                                : 'text-left'
+                            }`}
+                          >
+                            {message.page_url}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
 
