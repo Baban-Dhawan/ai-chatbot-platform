@@ -101,12 +101,12 @@ const TABS: TabConfig[] = [
     description: 'Visitor information',
     icon: Users,
   },
-  {
+  /* {
     key: 'help',
     label: 'Help & FAQ',
     description: 'Knowledge shortcuts',
     icon: HelpCircle,
-  },
+  }, */
   {
     key: 'analytics',
     label: 'Analytics',
