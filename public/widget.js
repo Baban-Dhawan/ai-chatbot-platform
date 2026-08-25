@@ -1299,15 +1299,38 @@
 
             if (!response.ok) throw new Error('Support message failed');
 
-            removeContactInput();
-            state.contactStep = null;
-            state.contactReason = null;
-            saveState();
+           removeContactInput();
 
-            const confirmation = 'Thank you. Your message has been sent to our support team.';
-            renderBotMessage(confirmation, [], false);
-            state.messages.push({ role: 'bot', text: confirmation, options: [], cards: [] });
-            saveState();
+state.contactStep = null;
+state.contactReason = null;
+state.pendingQuestion = '';
+state.pendingOptionAnswer = '';
+state.ended = false;
+
+inputField.disabled = false;
+sendBtn.disabled = false;
+menuEndBtn.disabled = false;
+menuTicketBtn.disabled = false;
+
+const confirmation = 'Thank you. Your message has been sent to our support team.';
+
+renderBotMessage(confirmation, [], false);
+
+state.messages.push({
+  role: 'bot',
+  text: confirmation,
+  options: [],
+  cards: []
+});
+
+saveState();
+
+// Keep the chat open and return focus to the normal message input.
+setTimeout(function () {
+  setOpen(true);
+  if (inputField) inputField.focus();
+}, 100);
+
           } catch (err) {
             console.error('[ILF Widget] Support message error', err);
 
