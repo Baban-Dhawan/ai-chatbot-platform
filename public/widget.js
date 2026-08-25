@@ -4146,27 +4146,6 @@
             'Close contact form'
           );
 
-           closeButton.style.display =
-    'flex';
-
-  closeButton.style.visibility =
-    'visible';
-
-  closeButton.style.opacity =
-    '1';
-
-  closeButton.style.alignItems =
-    'center';
-
-  closeButton.style.justifyContent =
-    'center';
-
-  closeButton.style.position =
-    'relative';
-
-  closeButton.style.zIndex =
-    '10';
-
           closeButton.addEventListener(
             'click',
             function () {
