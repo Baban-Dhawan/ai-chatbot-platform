@@ -3,7 +3,6 @@ import { supabase } from '@/lib/supabase';
 import { GoogleGenAI } from '@google/genai'; // Official SDK
 import { checkRateLimit, getClientKey } from '@/lib/rate-limit';
 import { buildLinkCards, type LinkCard } from '@/lib/link-preview';
-import { findRelevantPages, type SitePage } from '@/lib/site-search';
 
 function corsHeaders() {
   return {
@@ -30,21 +29,13 @@ const INTERACTION_INSTRUCTIONS = `
 RESPONSE FORMAT RULES (follow these exactly):
 - Use **bold** for product names or key terms. Keep paragraphs short.
 - Use numbered or bulleted lists when presenting multiple choices or steps.
-- When you recommend or mention a SPECIFIC product, recipe, blog post, or video, check the KNOWN PAGES list provided below the guardrails. If it's listed there, link it the first time you name it using markdown: [Exact Name](https://exact-url-from-list). Copy the URL exactly as given — never modify, guess, shorten, or construct a URL yourself. If the item is not in KNOWN PAGES, mention it by name only, with no link.
-- If the visitor asks about a whole series or category with multiple distinct items (e.g. "Nino oven products"), include a separate markdown link for EACH distinct item that appears in KNOWN PAGES, not just one — the widget displays multiple links as a scrollable card carousel.
+- When you recommend or mention a SPECIFIC product, recipe, blog post, or video that has its own page/video URL on the site, write it as plain text in this exact format the first time you name it: Exact Name (https://full-url) — the name followed by a space, then the full URL in parentheses. Do NOT use markdown link syntax like [Name](url). Only do this when you're genuinely confident the URL is real — never invent or guess one. If you're not sure of the exact URL, just mention it by name with no URL/parentheses at all.
+- If the visitor asks about a whole series or category with multiple distinct items (e.g. "Nino oven products"), include a separate "Name (https://url)" entry for EACH distinct item, not just one — the widget displays multiple links as a scrollable card carousel.
 - When it would help the visitor reply quickly, end your ENTIRE response with one line in exactly this format, with nothing after it:
   [[OPTIONS: Option one | Option two | Option three]]
   - Include 2-4 short options (each under 6 words).
   - Only add this line when distinct clickable choices genuinely help move the conversation forward (e.g. narrowing down a product, choosing a next step). Skip it entirely for simple factual answers, greetings, or when a free-text reply is more natural.
   - Never mention this format to the visitor or explain that you're offering options — just ask your question naturally in the text above the line.`;
-
-function buildGroundingBlock(pages: SitePage[]): string {
-  if (!pages.length) {
-    return `\n\nKNOWN PAGES: none matched this query. Do NOT invent, guess, or reconstruct a URL — mention the item by name only, with no link.`;
-  }
-  const lines = pages.map((p) => `- ${p.title}: ${p.url}`).join('\n');
-  return `\n\nKNOWN PAGES (use ONLY these exact URLs when linking — copy them exactly, do not alter or guess. If the visitor's item is not in this list, mention it by name with no link):\n${lines}`;
-}
 
 function extractOptions(rawText: string): { reply: string; options: string[] } {
   const match = rawText.match(/\[\[OPTIONS:\s*([\s\S]+?)\]\]\s*$/);
@@ -64,16 +55,29 @@ function extractOptions(rawText: string): { reply: string; options: string[] } {
   return { reply, options };
 }
 
+/**
+ * Pulls out "Name (https://url)" style links for building preview
+ * cards, WITHOUT stripping the URL out of the reply text — unlike the
+ * old markdown-based version, the URL stays visible in plain text
+ * (e.g. "ilFornino Homemade French Bread Recipe
+ * (https://www.ilfornino.com/recipes/homemade-french-bread-recipe/)").
+ * The widget's own linkify() will still turn that bare URL into a
+ * clickable link automatically, and we separately collect it here so
+ * we can also render it as a card.
+ */
 function extractLinks(rawText: string): { text: string; links: { title: string; url: string }[] } {
   const links: { title: string; url: string }[] = [];
-  const LINK_RE = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
 
-  const text = rawText.replace(LINK_RE, (_match, title: string, url: string) => {
-    links.push({ title: title.trim(), url: url.trim() });
-    return title.trim();
-  });
+  // Matches up to 8 words immediately followed by "(https://...)".
+  const LINK_RE = /([A-Za-z0-9][\w&'".,-]*(?:\s+[A-Za-z0-9][\w&'".,-]*){0,7})\s*\((https?:\/\/[^\s)]+)\)/g;
 
-  return { text, links };
+  let match: RegExpExecArray | null;
+  while ((match = LINK_RE.exec(rawText)) !== null) {
+    links.push({ title: match[1].trim(), url: match[2].trim() });
+  }
+
+  // Text is returned as-is — the URL stays visible in the reply.
+  return { text: rawText.trim(), links };
 }
 
 export async function POST(req: Request) {
@@ -153,20 +157,7 @@ STRICT GUARDRAILS:
 2. IF asked about unrelated topics or other websites/brands, politely state: "I am the ilFornino support assistant and can only help with ilFornino products and services."
 3. Do not recommend competitors or discuss unrelated general topics.`;
 
-    // Look up real, DB-backed URLs relevant to this turn so the model never has to
-    // guess/hallucinate a link. Uses the current message plus a bit of recent
-    // history for context (e.g. "what about the gas version?" after naming a product).
-    const searchQuery = [message, ...clientHistory.slice(-2).map((h) => h.content)].join(' ');
-    let relevantPages: SitePage[] = [];
-    try {
-      relevantPages = await findRelevantPages(botId, searchQuery);
-    } catch (searchErr) {
-      console.error('Site page lookup error:', searchErr);
-    }
-
-    const systemPrompt =
-      (bot.system_prompt || defaultPrompt) + INTERACTION_INSTRUCTIONS + buildGroundingBlock(relevantPages);
-
+    const systemPrompt = (bot.system_prompt || defaultPrompt) + INTERACTION_INSTRUCTIONS;
     let aiReply = '';
     let providerFailed = false;
 
@@ -270,16 +261,10 @@ STRICT GUARDRAILS:
     const { reply: replyWithLinks, options } = extractOptions(aiReply);
     const { text: reply, links } = extractLinks(replyWithLinks);
 
-    // Safety net: even if the model outputs a markdown link, only ever turn it into
-    // a clickable card if the URL is one we actually looked up from bot_pages.
-    // This guarantees no hallucinated/dead links ever reach the visitor as a card.
-    const allowedUrls = new Set(relevantPages.map((p) => p.url));
-    const safeLinks = links.filter((l) => allowedUrls.has(l.url));
-
     let cards: LinkCard[] = [];
-    if (safeLinks.length) {
+    if (links.length) {
       try {
-        cards = await buildLinkCards(safeLinks);
+        cards = await buildLinkCards(links);
       } catch (cardErr) {
         console.error('Link card build error:', cardErr);
       }
