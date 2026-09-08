@@ -164,8 +164,8 @@
 
           .ilf-msg-user { max-width: 82%; padding: 10px 13px; border-radius: 17px 2px 17px 17px; color: #fff; background: linear-gradient(135deg, var(--ilf-primary), color-mix(in srgb, var(--ilf-primary) 75%, #111827)); box-shadow: 0 8px 22px color-mix(in srgb, var(--ilf-primary) 25%, transparent); font-size: 13px; line-height: 1.45; word-break: break-word; white-space: pre-wrap; animation: ilf-message-in .28s cubic-bezier(.22,1,.36,1); }
 
-          .ilf-reply-options { display: flex; flex-direction: column; gap: 7px; margin: 5px 0 12px; }
-          .ilf-option-btn { position: relative; width: 100%; padding: 9px 12px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--ilf-primary) 28%, #e2e8f0); border-radius: 12px; background: rgba(255,255,255,.85); color: var(--ilf-primary); font-family: inherit; font-size: 12px; font-weight: 650; text-align: left; cursor: pointer; transition: transform .18s ease, background .18s ease, color .18s ease, box-shadow .18s ease; }
+          .ilf-reply-options { display: block; margin: 5px 0 12px; }
+          .ilf-option-btn { position: relative; width: auto; margin-right: 10px; margin-bottom: 10px; padding: 9px 12px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--ilf-primary) 28%, #e2e8f0); border-radius: 12px; background: rgba(255,255,255,.85); color: var(--ilf-primary); font-family: inherit; font-size: 12px; font-weight: 650; text-align: left; cursor: pointer; transition: transform .18s ease, background .18s ease, color .18s ease, box-shadow .18s ease; }
           .ilf-option-btn::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.5), transparent); transform: translateX(-100%); transition: transform .45s ease; }
           .ilf-option-btn:hover { transform: translateY(-2px); color: #fff; background: var(--ilf-primary); box-shadow: 0 8px 20px color-mix(in srgb, var(--ilf-primary) 20%, transparent); }
           .ilf-option-btn:hover::before { transform: translateX(100%); }
