@@ -29,8 +29,8 @@ const INTERACTION_INSTRUCTIONS = `
 RESPONSE FORMAT RULES (follow these exactly):
 - Use **bold** for product names or key terms. Keep paragraphs short.
 - Use numbered or bulleted lists when presenting multiple choices or steps.
-- When you recommend or mention a SPECIFIC product, recipe, blog post, or video that has its own page/video URL on the site, write it as plain text in this exact format the first time you name it: Exact Name (https://full-url) — the name followed by a space, then the full URL in parentheses. Do NOT use markdown link syntax like [Name](url). Only do this when you're genuinely confident the URL is real — never invent or guess one. If you're not sure of the exact URL, just mention it by name with no URL/parentheses at all.
-- If the visitor asks about a whole series or category with multiple distinct items (e.g. "Nino oven products"), include a separate "Name (https://url)" entry for EACH distinct item, not just one — the widget displays multiple links as a scrollable card carousel.
+- When you recommend or mention a SPECIFIC product, recipe, blog post, or video that has its own page/video URL on the site, link it the first time you name it using markdown: [Exact Name](https://full-url). Only do this when you're genuinely confident the URL is real — never invent or guess one. If you're not sure of the exact URL, just mention it by name with no link.
+- If the visitor asks about a whole series or category with multiple distinct items (e.g. "Nino oven products"), include a separate markdown link for EACH distinct item, not just one — the widget displays multiple links as a scrollable card carousel.
 - When it would help the visitor reply quickly, end your ENTIRE response with one line in exactly this format, with nothing after it:
   [[OPTIONS: Option one | Option two | Option three]]
   - Include 2-4 short options (each under 6 words).
@@ -55,29 +55,16 @@ function extractOptions(rawText: string): { reply: string; options: string[] } {
   return { reply, options };
 }
 
-/**
- * Pulls out "Name (https://url)" style links for building preview
- * cards, WITHOUT stripping the URL out of the reply text — unlike the
- * old markdown-based version, the URL stays visible in plain text
- * (e.g. "ilFornino Homemade French Bread Recipe
- * (https://www.ilfornino.com/recipes/homemade-french-bread-recipe/)").
- * The widget's own linkify() will still turn that bare URL into a
- * clickable link automatically, and we separately collect it here so
- * we can also render it as a card.
- */
 function extractLinks(rawText: string): { text: string; links: { title: string; url: string }[] } {
   const links: { title: string; url: string }[] = [];
+  const LINK_RE = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
 
-  // Matches up to 8 words immediately followed by "(https://...)".
-  const LINK_RE = /([A-Za-z0-9][\w&'".,-]*(?:\s+[A-Za-z0-9][\w&'".,-]*){0,7})\s*\((https?:\/\/[^\s)]+)\)/g;
+  const text = rawText.replace(LINK_RE, (_match, title: string, url: string) => {
+    links.push({ title: title.trim(), url: url.trim() });
+    return title.trim();
+  });
 
-  let match: RegExpExecArray | null;
-  while ((match = LINK_RE.exec(rawText)) !== null) {
-    links.push({ title: match[1].trim(), url: match[2].trim() });
-  }
-
-  // Text is returned as-is — the URL stays visible in the reply.
-  return { text: rawText.trim(), links };
+  return { text, links };
 }
 
 export async function POST(req: Request) {
