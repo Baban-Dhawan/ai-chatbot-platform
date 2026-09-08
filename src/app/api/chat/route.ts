@@ -29,7 +29,9 @@ const INTERACTION_INSTRUCTIONS = `
 RESPONSE FORMAT RULES (follow these exactly):
 - Use **bold** for product names or key terms. Keep paragraphs short.
 - Use numbered or bulleted lists when presenting multiple choices or steps.
-- When you recommend or mention a SPECIFIC product, recipe, blog post, or video that has its own page/video URL on the site, link it the first time you name it using markdown: [Exact Name](https://full-url). Only do this when you're genuinely confident the URL is real — never invent or guess one. If you're not sure of the exact URL, just mention it by name with no link.
+- When you recommend or mention a SPECIFIC product, recipe, blog post, or video that has its own page/video URL on the site, link it the first time you name it using ONLY Markdown: [Exact Name](https://full-url).
+- NEVER generate HTML <a> tags. NEVER generate href attributes. NEVER generate target, rel, or class attributes.
+- If you are not genuinely confident the exact URL is real, mention the item without a link.
 - If the visitor asks about a whole series or category with multiple distinct items (e.g. "Nino oven products"), include a separate markdown link for EACH distinct item, not just one — the widget displays multiple links as a scrollable card carousel.
 - When it would help the visitor reply quickly, end your ENTIRE response with one line in exactly this format, with nothing after it:
   [[OPTIONS: Option one | Option two | Option three]]
@@ -55,21 +57,48 @@ function extractOptions(rawText: string): { reply: string; options: string[] } {
   return { reply, options };
 }
 
-function extractLinks(rawText: string): { text: string; links: { title: string; url: string }[] } {
-  const links: { title: string; url: string }[] = [];
-  const LINK_RE = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
+function stripHtmlLinks(rawText: string): string {
+  return rawText.replace(
+    /<a\b[^>]*href=["']([^"']+)["'][^>]*>(.*?)<\/a>/gi,
+    (_match, url: string, title: string) => {
+      const cleanUrl = url.trim().startsWith('http')
+        ? url.trim()
+        : `https://${url.trim()}`;
 
-  // Converts markdown link [Title](URL) into an inline HTML <a> tag for text output
-  // while keeping track of the links to generate card sliders below the message
-  const text = rawText.replace(LINK_RE, (_match, title: string, url: string) => {
-    const cleanTitle = title.trim();
-    const cleanUrl = url.trim();
-    links.push({ title: cleanTitle, url: cleanUrl });
-    return `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer" class="ilf-inline-link">${cleanTitle}</a>`;
-  });
+      const cleanTitle = title.replace(/<[^>]*>/g, '').trim();
+
+      return `[${cleanTitle}](${cleanUrl})`;
+    }
+  );
+}
+
+
+function extractLinks(rawText: string): {
+  text: string;
+  links: { title: string; url: string }[];
+} {
+  const links: { title: string; url: string }[] = [];
+
+  const LINK_RE = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g;
+
+  const text = rawText.replace(
+    LINK_RE,
+    (_match, title: string, url: string) => {
+      const cleanTitle = title.trim();
+      const cleanUrl = url.trim();
+
+      links.push({
+        title: cleanTitle,
+        url: cleanUrl,
+      });
+
+      return `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer" class="ilf-inline-link">${cleanTitle}</a>`;
+    }
+  );
 
   return { text, links };
 }
+
 
 export async function POST(req: Request) {
   try {
@@ -250,7 +279,10 @@ STRICT GUARDRAILS:
     }
 
     const { reply: replyWithLinks, options } = extractOptions(aiReply);
-    const { text: reply, links } = extractLinks(replyWithLinks);
+
+    const normalizedReply = stripHtmlLinks(replyWithLinks);
+    const { text: reply, links } = extractLinks(normalizedReply);
+
 
     let cards: LinkCard[] = [];
     if (links.length) {
