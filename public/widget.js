@@ -226,16 +226,14 @@
           .ilf-cards-slider::-webkit-scrollbar { height: 4px; }
           .ilf-cards-slider::-webkit-scrollbar-track { background: transparent; }
           .ilf-cards-slider::-webkit-scrollbar-thumb { background: rgba(100,116,139,.2); border-radius: 20px; }
-          .ilf-card { width: 160px; flex-shrink: 0; display: flex; flex-direction: column; overflow: hidden; text-decoration: none; border: 1px solid rgba(15,23,42,.08); border-radius: 14px; background: #fff; box-shadow: 0 5px 18px rgba(15,23,42,.06); scroll-snap-align: start; transition: transform .22s ease, box-shadow .22s ease; }
+          .ilf-card { width: 155px; flex-shrink: 0; display: block; overflow: hidden; text-decoration: none; border: 1px solid rgba(15,23,42,.08); border-radius: 14px; background: #fff; box-shadow: 0 5px 18px rgba(15,23,42,.06); scroll-snap-align: start; transition: transform .22s ease, box-shadow .22s ease; }
           .ilf-cards-single .ilf-card { width: 100%; }
           .ilf-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(15,23,42,.12); }
-          .ilf-card-img-wrap { position: relative; width: 100%; aspect-ratio: 4/3; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #f8fafc; border-bottom: 1px solid rgba(15,23,42,.04); }
+          .ilf-card-img-wrap { position: relative; width: 100%; aspect-ratio: 4/3; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #eef2f7; }
           .ilf-card-img-wrap img { width: 100%; height: 100%; display: block; object-fit: cover; transition: transform .35s ease; }
           .ilf-card:hover .ilf-card-img-wrap img { transform: scale(1.04); }
           .ilf-card-logo-fallback img { width: 40% !important; height: 40% !important; object-fit: contain !important; }
-          .ilf-card-body { padding: 9px 10px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
-          .ilf-card-title { color: var(--ilf-text); font-size: 11px; font-weight: 650; line-height: 1.35; max-height: 2.7em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-          .ilf-card-price { color: var(--ilf-primary); font-size: 12px; font-weight: 750; margin-top: auto; }
+          .ilf-card-title { padding: 9px 10px; color: var(--ilf-text); font-size: 11px; font-weight: 650; line-height: 1.35; }
           .ilf-play-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(15,23,42,.16); }
           .ilf-play-overlay svg { width: 42px; height: 42px; filter: drop-shadow(0 5px 10px rgba(0,0,0,.2)); transition: transform .2s ease; }
           .ilf-card:hover .ilf-play-overlay svg { transform: scale(1.08); }
@@ -302,6 +300,11 @@
          * ---------------------------------------------------------
          * PAGE URL TRACKING
          * ---------------------------------------------------------
+         * Tracks the current page the visitor is on, and keeps it fresh
+         * across client-side navigation (pushState/replaceState),
+         * back/forward navigation (popstate), hash changes, and tab
+         * refocus. This is sent along with every message/event so the
+         * dashboard can show exactly where each interaction happened.
          */
 
         let currentPageUrl = window.location.href;
@@ -321,6 +324,8 @@
           }
         });
 
+        // Covers SPA navigation via pushState/replaceState, which fires
+        // neither popstate nor hashchange.
         ['pushState', 'replaceState'].forEach(function (method) {
           const original = history[method];
           history[method] = function () {
@@ -374,15 +379,9 @@
         }
 
         function formatMessage(raw) {
-          // If the backend returned inline HTML links (<a href=...), parse HTML tags safely
-          const hasHtmlLinks = /<a\s+[^>]*href=/i.test(raw);
-          let html = hasHtmlLinks ? raw : escapeHtml(raw);
-
+          let html = escapeHtml(raw);
           html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-          
-          if (!hasHtmlLinks) {
-            html = linkify(html);
-          }
+          html = linkify(html);
 
           const lines = html.split('\n');
           let out = '';
@@ -474,6 +473,9 @@
           contactReason: restored ? restored.contactReason || null : null,
           persistChat:
             restored && typeof restored.persistChat === 'boolean' ? restored.persistChat : true,
+
+          // Expanded state is intentionally NOT persisted, so a refresh
+          // never restores the blurred backdrop.
           isExpanded: false,
         };
 
@@ -510,8 +512,12 @@
 
         /*
          * ---------------------------------------------------------
-         * EVENT LOGGING
+         * EVENT LOGGING (options, contact form, support message)
          * ---------------------------------------------------------
+         * These interactions never call the AI, so unlike chat turns
+         * they aren't logged by /api/chat. This sends them straight to
+         * /api/log-event so nothing the visitor does is lost, along
+         * with the current page URL.
          */
 
         function logEvent(messageType, content) {
@@ -738,6 +744,12 @@
           }
         });
 
+        /*
+         * ---------------------------------------------------------
+         * EXPAND
+         * ---------------------------------------------------------
+         */
+
         menuExpandBtn.addEventListener('click', function () {
           const expanded = container.classList.contains('ilf-expanded');
           menuDropdown.classList.remove('open');
@@ -940,6 +952,8 @@
           state.contactReason = 'quick-option';
           saveState();
 
+          // Log this option pick as its own event, since it never goes
+          // through /api/chat.
           logEvent('option', label);
 
           if (state.contactCollected) {
@@ -976,7 +990,7 @@
 
         /*
          * ---------------------------------------------------------
-         * PHONE FORMATTING
+         * PHONE
          * ---------------------------------------------------------
          */
 
@@ -1041,6 +1055,8 @@
 
           contactHeader.appendChild(label);
 
+          // Close button only shows on the final "message" step —
+          // name/email/phone can't be dismissed once started.
           let description = null;
 
           if (step === 'message') {
@@ -1157,6 +1173,8 @@
               state.contactStep = null;
               saveState();
 
+              // Log the completed contact form as its own event, since
+              // this doesn't go through /api/chat either.
               logEvent(
                 'contact_form',
                 JSON.stringify({
@@ -1210,6 +1228,12 @@
             }
           });
         }
+
+        /*
+         * ---------------------------------------------------------
+         * BEGIN CONTACT COLLECTION
+         * ---------------------------------------------------------
+         */
 
         function beginContactCollection(question, reason) {
           state.pendingQuestion = question || '';
@@ -1276,36 +1300,37 @@
 
             if (!response.ok) throw new Error('Support message failed');
 
-            removeContactInput();
+           removeContactInput();
 
-            state.contactStep = null;
-            state.contactReason = null;
-            state.pendingQuestion = '';
-            state.pendingOptionAnswer = '';
-            state.ended = false;
+state.contactStep = null;
+state.contactReason = null;
+state.pendingQuestion = '';
+state.pendingOptionAnswer = '';
+state.ended = false;
 
-            inputField.disabled = false;
-            sendBtn.disabled = false;
-            menuEndBtn.disabled = false;
-            menuTicketBtn.disabled = false;
+inputField.disabled = false;
+sendBtn.disabled = false;
+menuEndBtn.disabled = false;
+menuTicketBtn.disabled = false;
 
-            const confirmation = 'Thank you. Your message has been sent to our support team.';
+const confirmation = 'Thank you. Your message has been sent to our support team.';
 
-            renderBotMessage(confirmation, [], false);
+renderBotMessage(confirmation, [], false);
 
-            state.messages.push({
-              role: 'bot',
-              text: confirmation,
-              options: [],
-              cards: []
-            });
+state.messages.push({
+  role: 'bot',
+  text: confirmation,
+  options: [],
+  cards: []
+});
 
-            saveState();
+saveState();
 
-            setTimeout(function () {
-              setOpen(true);
-              if (inputField) inputField.focus();
-            }, 100);
+// Keep the chat open and return focus to the normal message input.
+setTimeout(function () {
+  setOpen(true);
+  if (inputField) inputField.focus();
+}, 100);
 
           } catch (err) {
             console.error('[ILF Widget] Support message error', err);
@@ -1619,7 +1644,7 @@
 
         /*
          * ---------------------------------------------------------
-         * CARDS AND PRODUCT SLIDER
+         * CARDS
          * ---------------------------------------------------------
          */
 
@@ -1686,18 +1711,17 @@
           const element = document.createElement(card.type === 'video' ? 'div' : 'a');
           element.className = 'ilf-card';
 
-          if (card.type !== 'video' && card.url) {
+          if (card.type === 'page') {
             element.href = card.url;
             element.target = '_blank';
             element.rel = 'noopener noreferrer';
           }
 
-          // Image Wrapper
           const imageWrap = document.createElement('div');
           imageWrap.className = 'ilf-card-img-wrap';
 
           const fallback = siteLogoUrl(card.url);
-          const imageUrl = card.image || card.imageUrl || fallback;
+          const imageUrl = card.image || fallback;
 
           if (imageUrl) {
             const image = document.createElement('img');
@@ -1706,7 +1730,7 @@
             image.loading = 'lazy';
 
             image.addEventListener('error', function () {
-              if (imageUrl && fallback && image.src !== fallback) {
+              if (card.image && fallback && image.src !== fallback) {
                 image.src = fallback;
                 imageWrap.classList.add('ilf-card-logo-fallback');
               } else {
@@ -1729,24 +1753,12 @@
             });
           }
 
-          // Card Content Body
-          const cardBody = document.createElement('div');
-          cardBody.className = 'ilf-card-body';
-
           const title = document.createElement('div');
           title.className = 'ilf-card-title';
           title.textContent = card.title || card.url || '';
-          cardBody.appendChild(title);
-
-          if (card.price) {
-            const price = document.createElement('div');
-            price.className = 'ilf-card-price';
-            price.textContent = typeof card.price === 'number' ? `$${card.price.toFixed(2)}` : card.price;
-            cardBody.appendChild(price);
-          }
 
           element.appendChild(imageWrap);
-          element.appendChild(cardBody);
+          element.appendChild(title);
 
           return element;
         }
