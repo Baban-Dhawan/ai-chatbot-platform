@@ -59,9 +59,13 @@ function extractLinks(rawText: string): { text: string; links: { title: string; 
   const links: { title: string; url: string }[] = [];
   const LINK_RE = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
 
+  // Converts markdown link [Title](URL) into an inline HTML <a> tag for text output
+  // while keeping track of the links to generate card sliders below the message
   const text = rawText.replace(LINK_RE, (_match, title: string, url: string) => {
-    links.push({ title: title.trim(), url: url.trim() });
-    return title.trim();
+    const cleanTitle = title.trim();
+    const cleanUrl = url.trim();
+    links.push({ title: cleanTitle, url: cleanUrl });
+    return `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer" class="ilf-inline-link">${cleanTitle}</a>`;
   });
 
   return { text, links };
