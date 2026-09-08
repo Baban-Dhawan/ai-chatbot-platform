@@ -29,14 +29,13 @@ const INTERACTION_INSTRUCTIONS = `
 RESPONSE FORMAT RULES (follow these exactly):
 - Use **bold** for product names or key terms. Keep paragraphs short.
 - Use numbered or bulleted lists when presenting multiple choices or steps.
-- When referring to recipes, products, or posts, ALWAYS include the exact Markdown link directly in the body text if available in your knowledge base (e.g., [ilFornino Homemade French Bread Recipe](https://www.ilfornino.com/recipes/homemade-french-bread-recipe/)).
-- Never guess or invent links. If you are unsure of the exact path, mention the item by name without a link.
-- If the visitor asks about a whole series or category with multiple distinct items (e.g. "Nino oven products"), include a separate markdown link for EACH distinct item, not just one.
+- When you recommend or mention a SPECIFIC product, recipe, blog post, or video that has its own page/video URL on the site, link it the first time you name it using markdown: [Exact Name](https://full-url). Only do this when you're genuinely confident the URL is real — never invent or guess one. If you're not sure of the exact URL, just mention it by name with no link.
+- If the visitor asks about a whole series or category with multiple distinct items (e.g. "Nino oven products"), include a separate markdown link for EACH distinct item, not just one — the widget displays multiple links as a scrollable card carousel.
 - When it would help the visitor reply quickly, end your ENTIRE response with one line in exactly this format, with nothing after it:
   [[OPTIONS: Option one | Option two | Option three]]
   - Include 2-4 short options (each under 6 words).
-  - Only add this line when distinct clickable choices genuinely help move the conversation forward. Skip it entirely for simple factual answers or greetings.
-  - Never mention this format to the visitor — just ask your question naturally above the line.`;
+  - Only add this line when distinct clickable choices genuinely help move the conversation forward (e.g. narrowing down a product, choosing a next step). Skip it entirely for simple factual answers, greetings, or when a free-text reply is more natural.
+  - Never mention this format to the visitor or explain that you're offering options — just ask your question naturally in the text above the line.`;
 
 function extractOptions(rawText: string): { reply: string; options: string[] } {
   const match = rawText.match(/\[\[OPTIONS:\s*([\s\S]+?)\]\]\s*$/);
@@ -56,21 +55,16 @@ function extractOptions(rawText: string): { reply: string; options: string[] } {
   return { reply, options };
 }
 
-// FIX: Extracted links without destroying the markdown formatting in the reply text
 function extractLinks(rawText: string): { text: string; links: { title: string; url: string }[] } {
   const links: { title: string; url: string }[] = [];
   const LINK_RE = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
 
-  let match;
-  while ((match = LINK_RE.exec(rawText)) !== null) {
-    links.push({
-      title: match[1].trim(),
-      url: match[2].trim(),
-    });
-  }
+  const text = rawText.replace(LINK_RE, (_match, title: string, url: string) => {
+    links.push({ title: title.trim(), url: url.trim() });
+    return title.trim();
+  });
 
-  // Keep rawText intact so inline links like [Title](URL) remain visible in Markdown UI
-  return { text: rawText, links };
+  return { text, links };
 }
 
 export async function POST(req: Request) {
@@ -144,15 +138,7 @@ export async function POST(req: Request) {
     const apiKey = bot.api_key;
     const provider = (bot.ai_provider || 'gemini').toLowerCase();
 
-    // FIX: Add common URL knowledge to guide the model when generating precise answers
     const defaultPrompt = `You are the official AI Customer Support Assistant for ilFornino (https://www.ilfornino.com/).
-
-STRICT KNOWLEDGE DIRECTORY (Use these exact URLs when asked):
-- French Bread Recipe: https://www.ilfornino.com/recipes/homemade-french-bread-recipe/
-- All Recipes: https://www.ilfornino.com/recipes/
-- Wood-Fired Pizza Ovens: https://www.ilfornino.com/wood-fired-pizza-ovens/
-- Pizza Accessories: https://www.ilfornino.com/pizza-accessories/
-
 STRICT GUARDRAILS:
 1. ONLY answer questions related to ilFornino products, wood-fired pizza ovens, pizza accessories, outdoor kitchens, shipping, and recipes.
 2. IF asked about unrelated topics or other websites/brands, politely state: "I am the ilFornino support assistant and can only help with ilFornino products and services."
@@ -175,7 +161,7 @@ STRICT GUARDRAILS:
         ];
 
         const response = await ai.models.generateContent({
-          model: 'gemini-2.5-flash',
+          model: 'gemini-3.6-flash',
           contents,
           config: {
             systemInstruction: systemPrompt,
@@ -197,7 +183,7 @@ STRICT GUARDRAILS:
             'anthropic-version': '2023-06-01',
           },
           body: JSON.stringify({
-            model: 'claude-3-5-sonnet-20241022',
+            model: 'claude-sonnet-5',
             max_tokens: 1024,
             system: systemPrompt,
             messages: [
