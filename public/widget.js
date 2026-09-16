@@ -69,8 +69,11 @@
             --ilf-muted: #64748b;
             --ilf-placeholder: #94a3b8;
             --ilf-input-text: #172033;
+            --ilf-ease: cubic-bezier(.22, 1, .36, 1);
+            --ilf-ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+            --ilf-sheen: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.55) 50%, transparent 65%);
             --ilf-transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease, opacity .18s ease;
-            --ilf-window-shadow: 0 30px 80px rgba(15, 23, 42, .22), 0 12px 30px rgba(15, 23, 42, .12), inset 0 1px 0 rgba(255, 255, 255, .9);
+            --ilf-window-shadow: 0 40px 90px rgba(15, 23, 42, .26), 0 16px 36px rgba(15, 23, 42, .14), 0 0 0 1px rgba(255, 255, 255, .6), inset 0 1px 0 rgba(255, 255, 255, .95);
             position: fixed !important;
             ${positionCSS}
             z-index: 2147483646 !important;
@@ -170,6 +173,19 @@
           .ilf-option-btn:hover { transform: translateY(-2px); color: #fff; background: var(--ilf-primary); box-shadow: 0 8px 20px color-mix(in srgb, var(--ilf-primary) 20%, transparent); }
           .ilf-option-btn:hover::before { transform: translateX(100%); }
 
+          /* ---- Contact support quick option (accent variant) ---- */
+          .ilf-option-btn.ilf-option-support { border-color: color-mix(in srgb, var(--ilf-primary) 45%, #e2e8f0); background: linear-gradient(135deg, color-mix(in srgb, var(--ilf-primary) 8%, #fff), rgba(255,255,255,.9)); }
+          .ilf-option-btn.ilf-option-support::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(180deg, var(--ilf-primary), color-mix(in srgb, var(--ilf-primary) 55%, #111827)); border-radius: 12px 0 0 12px; }
+          .ilf-option-btn.ilf-option-support:hover { background: var(--ilf-primary); }
+
+          /* ---- Live suggestion bar (sits above the input) ---- */
+          .ilf-suggest-bar { display: none; gap: 7px; padding: 9px 11px 0; overflow-x: auto; scrollbar-width: none; background: rgba(255,255,255,.92); }
+          .ilf-suggest-bar::-webkit-scrollbar { display: none; }
+          .ilf-suggest-bar.open { display: flex; animation: ilf-suggest-in .22s var(--ilf-ease); }
+          .ilf-suggest-chip { position: relative; flex-shrink: 0; max-width: 210px; padding: 7px 12px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--ilf-primary) 22%, #e2e8f0); border-radius: 999px; background: rgba(255,255,255,.9); color: var(--ilf-primary); font-family: inherit; font-size: 11.5px; font-weight: 640; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; transition: transform .2s var(--ilf-ease-spring), background .18s ease, color .18s ease, box-shadow .18s ease, border-color .18s ease; }
+          .ilf-suggest-chip:hover { transform: translateY(-2px); color: #fff; background: var(--ilf-primary); border-color: var(--ilf-primary); box-shadow: 0 7px 18px color-mix(in srgb, var(--ilf-primary) 26%, transparent); }
+          .ilf-suggest-chip:active { transform: scale(.96); }
+
           .ilf-input-area { position: relative; display: flex; align-items: center; gap: 8px; padding: 11px; border-top: 1px solid rgba(15,23,42,.06); background: rgba(255,255,255,.92); border-radius: 0 0 var(--ilf-radius) var(--ilf-radius); z-index: 30; }
           .ilf-input-wrap { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
           .ilf-input-field { width: 100%; height: 42px; padding: 0 43px 0 13px; border: 1px solid #e2e8f0; border-radius: 13px; outline: none; background: #f8fafc; color: var(--ilf-input-text); font-family: inherit; font-size: 13px; transition: border-color .18s ease, box-shadow .18s ease, background .18s ease; }
@@ -226,9 +242,15 @@
           .ilf-cards-slider::-webkit-scrollbar { height: 4px; }
           .ilf-cards-slider::-webkit-scrollbar-track { background: transparent; }
           .ilf-cards-slider::-webkit-scrollbar-thumb { background: rgba(100,116,139,.2); border-radius: 20px; }
-          .ilf-card { width: 155px; flex-shrink: 0; display: block; overflow: hidden; text-decoration: none; border: 1px solid rgba(15,23,42,.08); border-radius: 14px; background: #fff; box-shadow: 0 5px 18px rgba(15,23,42,.06); scroll-snap-align: start; transition: transform .22s ease, box-shadow .22s ease; }
+          .ilf-card { position: relative; width: 158px; flex-shrink: 0; display: block; overflow: hidden; text-decoration: none; border: 1px solid rgba(15,23,42,.08); border-radius: 15px; background: #fff; box-shadow: 0 5px 18px rgba(15,23,42,.06); scroll-snap-align: start; opacity: 0; animation: ilf-card-in .42s var(--ilf-ease) forwards; transition: transform .28s var(--ilf-ease), box-shadow .28s ease, border-color .28s ease; }
+          .ilf-card:nth-child(1) { animation-delay: .02s; }
+          .ilf-card:nth-child(2) { animation-delay: .09s; }
+          .ilf-card:nth-child(3) { animation-delay: .16s; }
+          .ilf-card:nth-child(4) { animation-delay: .23s; }
           .ilf-cards-single .ilf-card { width: 100%; }
-          .ilf-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(15,23,42,.12); }
+          .ilf-card::after { content: ""; position: absolute; inset: 0; background: var(--ilf-sheen); opacity: 0; pointer-events: none; }
+          .ilf-card:hover { transform: translateY(-5px); border-color: color-mix(in srgb, var(--ilf-primary) 30%, transparent); box-shadow: 0 18px 38px rgba(15,23,42,.16), 0 0 0 1px color-mix(in srgb, var(--ilf-primary) 12%, transparent); }
+          .ilf-card:hover::after { opacity: 1; animation: ilf-sheen .75s var(--ilf-ease); }
           .ilf-card-img-wrap { position: relative; width: 100%; aspect-ratio: 4/3; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #eef2f7; }
           .ilf-card-img-wrap img { width: 100%; height: 100%; display: block; object-fit: cover; transition: transform .35s ease; }
           .ilf-card:hover .ilf-card-img-wrap img { transform: scale(1.04); }
@@ -252,6 +274,9 @@
 
           .ilf-widget-wrapper button:focus-visible, .ilf-widget-wrapper input:focus-visible, .ilf-widget-wrapper textarea:focus-visible, .ilf-widget-wrapper a:focus-visible { outline: 2px solid var(--ilf-primary); outline-offset: 2px; }
 
+          @keyframes ilf-suggest-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+          @keyframes ilf-card-in { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+          @keyframes ilf-sheen { 0% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
           @keyframes ilf-message-in { from { opacity: 0; transform: translateY(7px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
           @keyframes ilf-menu-in { from { opacity: 0; transform: translateY(-5px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
           @keyframes ilf-thinking { 0%, 60%, 100% { transform: translateY(0); opacity: .35; } 30% { transform: translateY(-4px); opacity: 1; } }
@@ -587,6 +612,8 @@
 
             <div id="ilf-messages-${botId}" class="ilf-messages"></div>
 
+            <div id="ilf-suggest-bar-${botId}" class="ilf-suggest-bar" role="listbox" aria-label="Suggestions"></div>
+
             <div id="ilf-input-area-${botId}" class="ilf-input-area">
               <div class="ilf-input-wrap">
                 <input type="text" id="ilf-input-${botId}" class="ilf-input-field" placeholder="Ask me anything..." autocomplete="off" aria-label="Message" />
@@ -631,6 +658,7 @@
         const sendBtn = document.getElementById(`ilf-send-${botId}`);
         const inputField = document.getElementById(`ilf-input-${botId}`);
         const inputArea = document.getElementById(`ilf-input-area-${botId}`);
+        const suggestBar = document.getElementById(`ilf-suggest-bar-${botId}`);
         const messagesContainer = document.getElementById(`ilf-messages-${botId}`);
         const chatIcon = document.getElementById(`ilf-icon-chat-${botId}`);
         const closeIcon = document.getElementById(`ilf-icon-close-${botId}`);
@@ -644,7 +672,10 @@
 
         function setContactActive(active) {
           chatBox.classList.toggle('ilf-contact-active', !!active);
-          if (active) inputField.blur();
+          if (active) {
+            inputField.blur();
+            hideSuggestions();
+          }
         }
 
         /*
@@ -886,6 +917,88 @@
 
         /*
          * ---------------------------------------------------------
+         * LIVE SUGGESTIONS (above the input field)
+         * ---------------------------------------------------------
+         */
+
+        let suggestTimer = null;
+        let suggestSeq = 0; // guards against out-of-order responses
+
+        function hideSuggestions() {
+          if (!suggestBar) return;
+          suggestBar.classList.remove('open');
+          suggestBar.innerHTML = '';
+        }
+
+        function renderSuggestions(items) {
+          if (!suggestBar) return;
+
+          if (!items || !items.length) {
+            hideSuggestions();
+            return;
+          }
+
+          suggestBar.innerHTML = '';
+
+          items.forEach(function (text) {
+            const chip = document.createElement('button');
+            chip.className = 'ilf-suggest-chip';
+            chip.type = 'button';
+            chip.setAttribute('role', 'option');
+            chip.textContent = text;
+            chip.title = text;
+
+            chip.addEventListener('click', function () {
+              inputField.value = text;
+              hideSuggestions();
+              sendMessage();
+            });
+
+            suggestBar.appendChild(chip);
+          });
+
+          suggestBar.classList.add('open');
+        }
+
+        function fetchSuggestions(query) {
+          // Suggestions are decorative — never block or surface errors.
+          if (state.ended || state.contactStep) {
+            hideSuggestions();
+            return;
+          }
+
+          const seq = ++suggestSeq;
+
+          fetch(
+            `${baseUrl}/api/suggest?botId=${encodeURIComponent(botId)}&q=${encodeURIComponent(query)}`
+          )
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+              if (seq !== suggestSeq) return; // a newer request already won
+              renderSuggestions(data && data.suggestions ? data.suggestions : []);
+            })
+            .catch(function () {
+              if (seq === suggestSeq) hideSuggestions();
+            });
+        }
+
+        function scheduleSuggestions() {
+          if (suggestTimer) clearTimeout(suggestTimer);
+
+          const query = inputField.value.trim();
+
+          if (query.length < 2) {
+            hideSuggestions();
+            return;
+          }
+
+          suggestTimer = setTimeout(function () {
+            fetchSuggestions(query);
+          }, 220);
+        }
+
+        /*
+         * ---------------------------------------------------------
          * QUICK OPTIONS
          * ---------------------------------------------------------
          */
@@ -896,15 +1009,22 @@
           const existing = document.getElementById(`ilf-options-container-${botId}`);
           if (existing) existing.remove();
 
+          const RESERVED = ['something else', 'contact support'];
+
           const allOptions = quickOptions
             .filter(function (option) {
               return (
-                String(typeof option === 'string' ? option : option.label)
-                  .trim()
-                  .toLowerCase() !== 'something else'
+                RESERVED.indexOf(
+                  String(typeof option === 'string' ? option : option.label)
+                    .trim()
+                    .toLowerCase()
+                ) === -1
               );
             })
-            .concat([{ label: 'Something else', answer: 'custom' }]);
+            .concat([
+              { label: 'Contact support', answer: 'support' },
+              { label: 'Something else', answer: 'custom' },
+            ]);
 
           const box = document.createElement('div');
           box.id = `ilf-options-container-${botId}`;
@@ -918,13 +1038,29 @@
             const label = typeof option === 'string' ? option : option.label;
             btn.textContent = label;
 
+            const normalized = label.trim().toLowerCase();
+            if (normalized === 'contact support') {
+              btn.classList.add('ilf-option-support');
+            }
+
             btn.addEventListener('click', function () {
               if (state.contactStep) return;
 
               box.style.display = 'none';
 
-              if (label.trim().toLowerCase() === 'something else') {
+              if (normalized === 'something else') {
                 inputField.focus();
+                return;
+              }
+
+              // Route straight into the existing support/ticket flow rather
+              // than treating this as a canned answer.
+              if (normalized === 'contact support') {
+                if (state.contactCollected) {
+                  showSupportMessageField();
+                } else {
+                  beginContactCollection('', 'support');
+                }
                 return;
               }
 
@@ -1784,6 +1920,7 @@ setTimeout(function () {
 
         sendBtn.addEventListener('click', function () {
           if (state.contactStep) return;
+          hideSuggestions();
           sendMessage();
         });
 
@@ -1791,8 +1928,22 @@ setTimeout(function () {
           if (event.key === 'Enter') {
             event.preventDefault();
             if (state.contactStep) return;
+            hideSuggestions();
             sendMessage();
           }
+
+          if (event.key === 'Escape') {
+            hideSuggestions();
+          }
+        });
+
+        inputField.addEventListener('input', function () {
+          scheduleSuggestions();
+        });
+
+        // Delay so a chip click registers before the bar disappears.
+        inputField.addEventListener('blur', function () {
+          setTimeout(hideSuggestions, 160);
         });
 
         /*
