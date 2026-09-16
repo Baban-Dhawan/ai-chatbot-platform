@@ -53,6 +53,8 @@ export async function GET(req: Request) {
     logoUrl: data.logo_url,
     faviconUrl: data.favicon_url,
     siteUrl: data.site_url,
+    sitemapUrl: data.sitemap_url,
+    sheetTabName: data.sheet_tab_name,
     helpFaqs: data.help_faqs || [],
   };
 

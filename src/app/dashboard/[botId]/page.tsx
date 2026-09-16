@@ -41,6 +41,8 @@ import {
   KeyRound,
   SlidersHorizontal,
   Info,
+  RefreshCw,
+  ListTree,
 } from 'lucide-react';
 
 interface QuickOption {
@@ -340,6 +342,11 @@ export default function BotConfigPage({
 
   const [botName, setBotName] = useState('Chat Assistant');
   const [siteUrl, setSiteUrl] = useState('');
+  const [sitemapUrl, setSitemapUrl] = useState('');
+  const [sheetTabName, setSheetTabName] = useState('');
+  const [sheetTabOptions, setSheetTabOptions] = useState<string[]>([]);
+  const [sheetTabsLoading, setSheetTabsLoading] = useState(false);
+  const [sheetTabsError, setSheetTabsError] = useState('');
   const [welcomeMessage, setWelcomeMessage] = useState(
     'Hello! How can I help you?'
   );
@@ -454,6 +461,8 @@ export default function BotConfigPage({
 
         setBotName(config.botName || 'Chat Assistant');
         setSiteUrl(config.siteUrl || '');
+        setSitemapUrl(config.sitemapUrl || '');
+        setSheetTabName(config.sheetTabName || '');
         setWelcomeMessage(
           config.welcomeMessage || 'Hello! How can I help you?'
         );
@@ -558,6 +567,8 @@ export default function BotConfigPage({
           botId,
           botName,
           siteUrl,
+          sitemapUrl,
+          sheetTabName,
           welcomeMessage,
           themeColor,
           textColor,
@@ -600,6 +611,43 @@ export default function BotConfigPage({
       }, 3000);
     }
   };
+
+  /* ------------------------------------------------------------------------ */
+  /* Google Sheet Tabs (populated by the Apps Script automation externally) */
+  /* ------------------------------------------------------------------------ */
+
+  const fetchSheetTabs = useCallback(async () => {
+    setSheetTabsLoading(true);
+    setSheetTabsError('');
+
+    try {
+      const res = await fetch('/api/bot/sheet-tabs');
+      const data = await res.json();
+
+      if (res.ok) {
+        setSheetTabOptions(Array.isArray(data.tabs) ? data.tabs : []);
+      } else {
+        setSheetTabsError(data.error || 'Unable to load sheet tabs.');
+      }
+    } catch {
+      setSheetTabsError('Error connecting to server.');
+    } finally {
+      setSheetTabsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    // Deferred via setTimeout rather than calling fetchSheetTabs() directly:
+    // fetchSheetTabs' first statement is a setState (loading = true), and
+    // calling a function whose synchronous portion sets state directly
+    // inside an effect body is flagged by the React Compiler's effect
+    // rules (see loadBotData above for the alternative shape — no setState
+    // before its first await — which doesn't need this).
+    const timer = setTimeout(() => {
+      fetchSheetTabs();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [fetchSheetTabs]);
 
   /* ------------------------------------------------------------------------ */
   /* Quick Options                                                              */
@@ -1108,6 +1156,85 @@ export default function BotConfigPage({
       </a>
     )}
                       </div>
+                    </div>
+
+                    <div>
+                      <FieldLabel
+                        label="Sitemap URL"
+                        hint="Reference only — the site's sitemap.xml link. Crawling and keeping pages up to date happens in the shared Google Sheet (via the Site Automation Apps Script), not here."
+                      />
+
+                      <div className="relative">
+                        <ListTree className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-300" />
+
+                        <input
+                          type="url"
+                          placeholder="https://yourclientsite.com/sitemap.xml"
+                          value={sitemapUrl}
+                          onChange={(e) => setSitemapUrl(e.target.value)}
+                          className={`${inputClass} pl-10`}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <FieldLabel
+                        label="Google Sheet Tab"
+                        hint="Pick the tab in the shared Site Automation spreadsheet that holds this project's pages (title, URL, feature image). The chatbot pulls from whatever tab you pick here."
+                      />
+
+                      <div className="flex items-center gap-2">
+                        <div className="relative flex-1">
+                          <ListTree className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-300" />
+
+                          <select
+                            value={sheetTabName}
+                            onChange={(e) => setSheetTabName(e.target.value)}
+                            className={`${inputClass} pl-10 appearance-none`}
+                          >
+                            <option value="">— No tab selected —</option>
+                            {sheetTabOptions.map((tab) => (
+                              <option key={tab} value={tab}>
+                                {tab}
+                              </option>
+                            ))}
+                            {/* Keep a saved value selectable even if the tab list hasn't loaded yet */}
+                            {sheetTabName && !sheetTabOptions.includes(sheetTabName) && (
+                              <option value={sheetTabName}>{sheetTabName}</option>
+                            )}
+                          </select>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={fetchSheetTabs}
+                          disabled={sheetTabsLoading}
+                          title="Refresh tab list"
+                          className="inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {sheetTabsLoading ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <RefreshCw className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+
+                      {sheetTabsError ? (
+                        <p className="mt-2 flex items-center gap-1 text-[10px] font-medium text-rose-500">
+                          <CircleAlert className="h-3.5 w-3.5" />
+                          {sheetTabsError}
+                        </p>
+                      ) : sheetTabName ? (
+                        <p className="mt-2 flex items-center gap-1 text-[10px] font-medium text-emerald-600">
+                          <CircleCheck className="h-3.5 w-3.5" />
+                          Reading pages from the &quot;{sheetTabName}&quot; tab
+                        </p>
+                      ) : (
+                        <p className="mt-2 text-[10px] text-slate-400">
+                          No tab selected — the widget won&apos;t suggest pages until you pick one.
+                        </p>
+                      )}
                     </div>
 
                     <div className="grid gap-5 md:grid-cols-2">

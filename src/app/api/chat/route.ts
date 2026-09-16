@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { GoogleGenAI } from '@google/genai'; // Official SDK
 import { checkRateLimit, getClientKey } from '@/lib/rate-limit';
 import { buildLinkCards, type LinkCard } from '@/lib/link-preview';
+import { findMatchingSitemapPages } from '@/lib/sitemap-sheets';
 
 function corsHeaders() {
   return {
@@ -254,6 +255,24 @@ STRICT GUARDRAILS:
         cards = await buildLinkCards(links);
       } catch (cardErr) {
         console.error('Link card build error:', cardErr);
+      }
+    }
+
+    // Fill any remaining card slots with real pages from the bot's chosen
+    // Google Sheet tab (kept in sync by the Apps Script automation, not
+    // written by this app) that match the visitor's question.
+    if (cards.length < 4) {
+      try {
+        const existingUrls = new Set(cards.map((c) => c.url));
+        const matches = await findMatchingSitemapPages(bot.sheet_tab_name, message, 4 - cards.length);
+
+        for (const page of matches) {
+          if (existingUrls.has(page.url)) continue;
+          cards.push({ type: 'page', title: page.title, url: page.url, image: page.image });
+          existingUrls.add(page.url);
+        }
+      } catch (siteSearchErr) {
+        console.error('Site page match error:', siteSearchErr);
       }
     }
 

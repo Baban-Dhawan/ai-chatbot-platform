@@ -107,6 +107,8 @@ export async function POST(req: Request) {
       logoUrl,
       faviconUrl,
       siteUrl,
+      sitemapUrl,
+      sheetTabName,
       helpFaqs,
     } = body;
 
@@ -144,6 +146,8 @@ export async function POST(req: Request) {
           logo_url: logoUrl,
           favicon_url: faviconUrl,
           site_url: siteUrl,
+          sitemap_url: sitemapUrl,
+          sheet_tab_name: sheetTabName,
           help_faqs: helpFaqs,
           updated_at: new Date().toISOString(),
         },
