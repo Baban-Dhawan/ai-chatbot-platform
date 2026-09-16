@@ -1009,7 +1009,7 @@
           const existing = document.getElementById(`ilf-options-container-${botId}`);
           if (existing) existing.remove();
 
-          const RESERVED = ['something else', 'contact support'];
+          const RESERVED = ['something else'];
 
           const allOptions = quickOptions
             .filter(function (option) {
@@ -1022,7 +1022,6 @@
               );
             })
             .concat([
-              { label: 'Contact support', answer: 'support' },
               { label: 'Something else', answer: 'custom' },
             ]);
 
